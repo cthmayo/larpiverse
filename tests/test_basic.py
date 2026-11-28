@@ -180,12 +180,12 @@ def test_every_theme_has_every_ui_string():
 
 def test_ui_markup_escapes_and_carries_english():
     from app import ui_strings
-    ui_strings.UI["pirate"]["hot"], orig = "<b>x</b>", ui_strings.UI["pirate"]["hot"]
+    ui_strings.UI["pirate"]["join"], orig = "<b>x</b>", ui_strings.UI["pirate"]["join"]
     try:
-        html = str(ui_strings.ui_markup("pirate", "hot"))
-        assert "<b>" not in html and "&lt;b&gt;" in html and 'data-en="Hot"' in html
+        html = str(ui_strings.ui_markup("pirate", "join"))
+        assert "<b>" not in html and "&lt;b&gt;" in html and 'data-en="Join"' in html
     finally:
-        ui_strings.UI["pirate"]["hot"] = orig
+        ui_strings.UI["pirate"]["join"] = orig
     one = str(ui_strings.ui_count("caveman", 1))
     assert one.startswith("<span class=\"nw\">1 ") and "grunt<" in one  # number + word kept on one line
     assert "grunts" in str(ui_strings.ui_count("caveman", 3))
@@ -200,9 +200,10 @@ def test_each_world_renders_its_own_words_and_fonts():
         for page in (c.get("/").text, c.get(url).text):
             assert f'data-theme="{theme}"' in page
             assert ">Log out<" in page and 'data-en="Log out"' not in page   # plain English everywhere
-            assert str(escape(UI[theme]["hot"])) in page and 'data-en="Hot"' in page if "sortbar" in page else True
+            assert str(escape(UI[theme]["by"])) in page and 'data-en="by"' in page   # still themed
             assert THEMES[theme]["fonts"].split("&")[0] in page  # this world's Google Font is loaded
-        assert str(escape(UI[theme]["hot"])) in c.get("/").text
+        feed = c.get("/").text
+        assert ">Hot<" in feed and ">New<" in feed and ">Top<" in feed and 'data-en="Hot"' not in feed   # plain English
     assert all(THEMES[t]["fonts"].split("&")[0] in c.get("/settings").text for t in THEMES)  # picker previews
 
 
@@ -850,7 +851,7 @@ def test_activities_panel_everywhere():
     assert order == sorted(order)
     for word in (">Feed<", ">Messages<", ">Reels<"):
         assert word in panel
-    assert str(escape(UI["fantasy"]["act_words"])) in panel                     # still themed: Rune Riddle
+    assert str(escape(UI["fantasy"]["act_words"])) in panel                     # still themed: Dragonle
     assert ">+ New post<" in feed and ">Log out<" in feed
 
 

@@ -19,7 +19,7 @@ These are on top of the basic version (text posts, login, comments, votes, theme
 ## Activities panel (left sidebar)
 - [x] **Reels**: endless world-themed YouTube Shorts with in-world captions (needs `YOUTUBE_API_KEY`).
 - [ ] Reels: a hand-curated 'always include' list per world, likes, and 'more like this'.
-- [x] **Word game** (Wordle-style mechanics, themed per world: Codebreaker's Chest, DECRYPTOR, Rune Riddle…). 4–7 letter themed answers, any real English word as a guess, unlimited rounds. Every round is stored in `WordGame`.
+- [x] **Word game** (Wordle-style mechanics, themed per world: Rockle, Piratle, Spacele, Teacuple, Dragonle, Crushle). 4–7 letter themed answers, any real English word as a guess, unlimited rounds. Every round is stored in `WordGame`.
 - [x] **Word game streaks:** current and best win streak per world (consecutive won rounds), shown at the end of each round.
 - [x] **Word game stats:** number of games played and won, win %, and guess distribution (1–6). All derivable from `WordGame` history, which is already recorded.
 - [x] **Reels stats:** record distance scrolled / number of reels watched per user (count slides activated in reels.js, batch them to the server), and show them on profiles ("Reels watched: 214").
