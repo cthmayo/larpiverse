@@ -510,6 +510,25 @@ body[data-theme="romcom"] .inbox-link .badge { box-shadow: 0 0 0 2px #d6204e; }
   body[data-theme="romcom"] .brand-name::after, body[data-theme="romcom"] .vote.up.active .arrow::before { animation: none; }
 }
 
+/* ---- word game colours per world (hit / near / miss), chosen to stay distinguishable ---- */
+body[data-theme="scifi"] { --w-hit: #1fbf55; --w-near: #e0a100; --w-miss: #2a3a30; --w-tile-text: #021a08; }
+body[data-theme="scifi"] .tile { border-radius: 0; text-shadow: none; }
+body[data-theme="scifi"] .tile.miss { color: #8fb79a; }
+body[data-theme="scifi"] .kb-key { border-radius: 0; border: 1px solid var(--border); background: #000; color: var(--accent); }
+body[data-theme="scifi"] .kb-key.miss { color: #8fb79a; }
+body[data-theme="pirate"] { --w-hit: #2e8b6e; --w-near: #d4a017; --w-miss: #7a5a3a; --w-tile-text: #fff8e6; }
+body[data-theme="pirate"] .tile:not(.filled) { border-color: #a88454; background: rgba(255, 248, 225, .5); }
+body[data-theme="victorian"] { --w-hit: #2f5d3a; --w-near: #b08d3c; --w-miss: #8a8174; --w-tile-text: #fbf6ea; }
+body[data-theme="victorian"] .tile { font-family: "IM Fell English SC", serif; border-radius: 2px; }
+body[data-theme="fantasy"] { --w-hit: #2e7d4f; --w-near: #c9a24a; --w-miss: #6e6a62; --w-tile-text: #fff8e1; }
+body[data-theme="fantasy"] .tile { font-family: "Cinzel", serif; }
+body[data-theme="fantasy"] .tile:not(.filled) { border-color: var(--border); }
+body[data-theme="caveman"] { --w-hit: #5b7d2a; --w-near: #c06a1d; --w-miss: #5e5750; --w-tile-text: #fff4e0; }
+body[data-theme="caveman"] .tile { border-radius: 12px 6px 14px 5px; font-family: "Rubik Dirt", sans-serif; font-weight: 400; }
+body[data-theme="romcom"] { --w-hit: #e0335f; --w-near: #f2a541; --w-miss: #b8a3aa; --w-tile-text: #ffffff; }
+body[data-theme="romcom"] .tile { border-radius: 12px; }
+body[data-theme="romcom"] .tile:not(.filled) { border-color: #f4a6bb; background: #fff; }
+
 /* ============================== 📱 PHONES ==============================
    Same specificity as the theme rules above, so these (later) win on small screens. */
 @media (max-width: 560px) {

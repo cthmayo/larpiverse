@@ -147,6 +147,21 @@ class ReelVideo(SQLModel, table=True):
     fetched_at: datetime = Field(default_factory=_utcnow)
 
 
+class WordGame(SQLModel, table=True):
+    """One round of the word-guessing game. Kept after it ends, which is the history that future
+    stats/streaks will be built from. Logged-out players are identified by anon_key (in their
+    signed session cookie)."""
+    id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: Optional[int] = Field(default=None, foreign_key="user.id", index=True)
+    anon_key: Optional[str] = Field(default=None, max_length=32, index=True)
+    theme: str
+    answer: str = Field(max_length=16)
+    guesses: str = ""  # comma-separated, in order
+    status: str = "playing"  # playing | won | lost
+    created_at: datetime = Field(default_factory=_utcnow)
+    finished_at: Optional[datetime] = None
+
+
 class ApiUsage(SQLModel, table=True):
     """Daily external-API quota spent (e.g. YouTube units), keyed like 'youtube:2026-11-28' (Pacific day)."""
     key: str = Field(primary_key=True, max_length=64)

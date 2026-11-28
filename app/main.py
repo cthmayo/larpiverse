@@ -20,7 +20,7 @@ from sqlalchemy import func  # noqa: E402
 from sqlmodel import Session, select  # noqa: E402
 from starlette.middleware.sessions import SessionMiddleware  # noqa: E402
 
-from . import auth, dms, lazy, links, llm, reels  # noqa: E402
+from . import auth, dms, lazy, links, llm, reels, wordgame  # noqa: E402
 from .db import (  # noqa: E402
     DB_IS_EPHEMERAL,
     DB_KIND,
@@ -824,6 +824,51 @@ def reels_report(reel_id: int, request: Request, session: Session = Depends(get_
     if not reels.hide(session, reel_id):
         raise HTTPException(status_code=404)
     return {"ok": True}
+
+
+# ---------------------------------------------------------------- word game
+
+def _word_player(request: Request, session: Session):
+    """(user, user_id, anon_key, theme) for whoever is playing. Logged-out players get an
+    anonymous key in their signed session cookie."""
+    user = auth.current_user(request, session)
+    if user is not None:
+        return user, user.id, None, user.theme
+    return None, None, wordgame.anon_key_for(request.session), DEFAULT_THEME
+
+
+@app.get("/words", response_class=HTMLResponse)
+def words_page(request: Request, session: Session = Depends(get_session)):
+    user, uid, anon, theme = _word_player(request, session)
+    game = wordgame.current_game(session, uid, anon, theme) or wordgame.new_game(session, uid, anon, theme)
+    return render(request, "words.html", session, board=wordgame.board(game))
+
+
+@app.post("/words/guess")
+async def words_guess(request: Request, session: Session = Depends(get_session)):
+    user, uid, anon, theme = _word_player(request, session)
+    try:
+        data = await request.json()
+    except ValueError:
+        data = {}
+    game = wordgame.current_game(session, uid, anon, theme)  # always YOUR current round in YOUR world
+    if game is None:
+        return JSONResponse({"ok": False, "error": ui_text(theme, "words_over")}, status_code=409)
+    try:
+        result = wordgame.play(session, game, str(data.get("guess", "")))
+    except wordgame.GuessError as e:
+        return JSONResponse({"ok": False, "code": e.code, "error": ui_text(theme, e.code)}, status_code=400)
+    b = wordgame.board(game)
+    return {"ok": True, "result": result, "status": b["status"], "answer": b["answer"], "keys": b["keys"]}
+
+
+@app.post("/words/new")
+def words_new(request: Request, session: Session = Depends(get_session)):
+    user, uid, anon, theme = _word_player(request, session)
+    game = wordgame.new_game(session, uid, anon, theme)
+    if wants_json(request):
+        return wordgame.board(game)
+    return redirect("/words")
 
 
 # ---------------------------------------------------------------- errors

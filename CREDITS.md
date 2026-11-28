@@ -11,4 +11,7 @@ Both were resized and recompressed. The app also blurs and tints them.
 All other textures (parchment, stone, star field, mountains, compass rose) are original inline SVG/CSS.
 
 ## Fonts (Google Fonts, SIL Open Font License)
-VT323, Share Tech Mono, Pirata One, Kalam, IM Fell English (and SC), EB Garamond, Cinzel, Cinzel Decorative, Rubik, Rubik Dirt.
+VT323, Share Tech Mono, Pirata One, Kalam, IM Fell English (and SC), EB Garamond, Cinzel, Cinzel Decorative, Rubik, Rubik Dirt, Pacifico, Nunito.
+
+## Word list
+- `app/data/words.txt`: the **ENABLE** word list (Enhanced North American Benchmark Lexicon), which is in the public domain, filtered to 4–7 letter words. Source: https://github.com/dolph/dictionary (enable1.txt). It's used only to check that guesses are real words. Answers come from the hand-picked themed lists in `app/wordlists.py`.

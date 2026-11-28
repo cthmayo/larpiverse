@@ -245,6 +245,48 @@ body.reels-page .container { flex: 1; min-height: 0; width: 100%; display: flex;
 .reel-sound { position: absolute; right: 18px; top: 14px; z-index: 5; box-shadow: 0 4px 14px rgba(0,0,0,.45); }
 .reel-off { text-align: center; }
 
+/* ---- Word game ---- */
+:root { --w-hit: #3a9d5d; --w-near: #c9a227; --w-miss: #6b6b76; --w-tile-text: #ffffff; --w-empty: transparent; }
+.words { max-width: 520px; margin: 0 auto 14px; text-align: center; }
+.words h1 { margin-bottom: 2px; }
+.words-hint { margin: 0 0 12px; }
+.words-grid { display: flex; flex-direction: column; gap: 6px; align-items: center; margin: 0 auto 10px; }
+.words-row { display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: 6px; width: min(100%, calc(var(--cols) * 60px)); }
+.tile { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border: 2px solid var(--border);
+  border-radius: calc(var(--radius) * .4); background: var(--w-empty); color: var(--text);
+  font: 700 clamp(1.1rem, 5.5vw, 1.8rem)/1 var(--font-ui); text-transform: uppercase; user-select: none; }
+.tile.typed { border-color: var(--muted); animation: words-pop .1s ease-out; }
+.tile.filled { color: var(--w-tile-text); border-color: transparent; }
+.tile.hit { background: var(--w-hit); }
+.tile.near { background: var(--w-near); }
+.tile.miss { background: var(--w-miss); }
+.tile.flip { animation: words-flip .36s ease-in-out; }
+.words-row.shake { animation: words-shake .4s; }
+@keyframes words-flip { 0% { transform: rotateX(0); } 50% { transform: rotateX(90deg); } 100% { transform: rotateX(0); } }
+@keyframes words-shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+@keyframes words-pop { 50% { transform: scale(1.08); } }
+.words-toast { min-height: 1.6em; margin: 4px 0; font-weight: 700; font-family: var(--font-ui); opacity: 0; transition: opacity .2s; }
+.words-toast.show { opacity: 1; }
+.words-end { margin: 6px 0 12px; }
+.words-end-msg { font: 700 1.15rem/1.3 var(--font-head); margin: 0 0 8px; }
+.words-end-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.words-end-actions form { margin: 0; }
+.words-kb { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; user-select: none; }
+.words-kb.done { opacity: .5; }
+.kb-row { display: flex; gap: 5px; justify-content: center; }
+.kb-key { flex: 1; max-width: 44px; height: 52px; padding: 0; border: 0; border-radius: 6px; background: var(--input-bg);
+  color: var(--text); font: 700 1rem/1 var(--font-ui); cursor: pointer; box-shadow: inset 0 -2px 0 rgba(0,0,0,.15); touch-action: manipulation; }
+.kb-key.kb-wide { flex: 1.6; max-width: 70px; font-size: .78rem; }
+.kb-key.hit { background: var(--w-hit); color: var(--w-tile-text); }
+.kb-key.near { background: var(--w-near); color: var(--w-tile-text); }
+.kb-key.miss { background: var(--w-miss); color: var(--w-tile-text); opacity: .75; }
+@media (prefers-reduced-motion: reduce) { .tile.flip, .words-row.shake, .tile.typed { animation: none; } }
+@media (max-width: 560px) {
+  .words { padding: 12px 8px; }
+  .kb-row { gap: 4px; }
+  .kb-key { height: 50px; font-size: .95rem; }
+}
+
 /* ---- Themed UI words: English on hover (desktop) / long-press (touch, see app.js) ---- */
 .ui { position: relative; -webkit-touch-callout: none; }
 @media (hover: hover) {

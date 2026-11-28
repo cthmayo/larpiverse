@@ -883,3 +883,112 @@ def test_every_third_party_import_is_in_requirements():
                 if req is None or req not in reqs:
                     missing.add(f"{py.name}: {top}")
     assert not missing, f"imported but not guaranteed by requirements.txt: {sorted(missing)}"
+
+
+# ---------------------------------------------------------------- word game
+
+def test_word_scoring_handles_repeated_letters():
+    from app.wordgame import score
+    assert score("robot", "robot") == ["hit"] * 5
+    assert score("floor", "robot") == ["miss", "miss", "near", "hit", "near"]   # o: one hit + one near; r: near
+    assert score("ooooo", "robot") == ["miss", "hit", "miss", "hit", "miss"]     # only two o's in the answer
+    assert score("sassy", "glass") == ["near", "near", "miss", "hit", "miss"]   # 4th s is the exact match
+    assert score("abcde", "fghij") == ["miss"] * 5
+
+
+def test_every_answer_is_valid_and_4_to_7_letters():
+    from app.themes import THEMES
+    from app.wordgame import is_valid_word
+    from app.wordlists import answers
+    for theme in THEMES:
+        words = answers(theme)
+        assert len(words) >= 50, theme
+        for w in words:
+            assert 4 <= len(w) <= 7 and w.isascii() and w.isalpha() and w.islower(), (theme, w)
+            assert is_valid_word(w, theme), (theme, w)
+
+
+def _force_answer(username_or_anon_filter, answer):
+    from sqlmodel import Session, select
+    from app.db import User, WordGame, engine
+    with Session(engine) as s:
+        uid = s.exec(select(User.id).where(User.username == username_or_anon_filter)).one()
+        g = s.exec(select(WordGame).where(WordGame.user_id == uid).order_by(WordGame.id.desc())).first()
+        g.answer, g.guesses, g.status = answer, "", "playing"
+        s.add(g); s.commit()
+
+
+def test_word_game_win_flow_and_answer_secrecy():
+    from app.ui_strings import UI
+    c = make_client("wg_winner", "pirate")
+    page = c.get("/words").text
+    from markupsafe import escape
+    assert str(escape(UI["pirate"]["act_words"])) in page and 'class="act on" href="/words"' in page
+    _force_answer("wg_winner", "parrot")
+    page = c.get("/words").text
+    assert "parrot" not in page.lower().replace("parrot post", "")                 # answer not in the page
+    r = c.post("/words/guess", json={"guess": "carrot"}).json()
+    assert r["ok"] and r["result"] == ["miss", "hit", "hit", "hit", "hit", "hit"] and r["answer"] is None
+    assert r["status"] == "playing" and r["keys"]["c"] == "miss" and r["keys"]["r"] == "hit"
+    r = c.post("/words/guess", json={"guess": "PARROT"}).json()
+    assert r["ok"] and r["status"] == "won" and r["answer"] == "parrot"
+    r = c.post("/words/guess", json={"guess": "carrot"})
+    assert r.status_code == 400 and r.json()["code"] == "words_over"
+    assert c.post("/words/new", headers={"X-Requested-With": "fetch"}).json()["status"] == "playing"
+
+
+def test_word_game_rejects_bad_guesses_and_loses_after_six():
+    c = make_client("wg_loser", "caveman")
+    c.get("/words")
+    _force_answer("wg_loser", "mammoth")
+    for bad, code in (("mamm", "words_wrong_length"), ("mamm0th", "words_not_word"), ("zzzzzzz", "words_not_word")):
+        r = c.post("/words/guess", json={"guess": bad})
+        assert r.status_code == 400 and r.json()["code"] == code, bad
+    assert c.post("/words/guess", json={"guess": "chimney"}).json()["ok"]
+    assert c.post("/words/guess", json={"guess": "chimney"}).json()["code"] == "words_already"
+    for w in ("cabbage", "balloon", "kitchen", "pancake"):
+        assert c.post("/words/guess", json={"guess": w}).json()["status"] == "playing"
+    r = c.post("/words/guess", json={"guess": "teacher"}).json()
+    assert r["status"] == "lost" and r["answer"] == "mammoth"
+
+
+def test_word_game_themed_answers_and_unlimited_rounds():
+    from app.wordlists import answers
+    c = make_client("wg_many", "romcom")
+    seen = set()
+    for _ in range(8):
+        b = c.post("/words/new", headers={"X-Requested-With": "fetch"}).json()
+        assert b["status"] == "playing" and b["answer"] is None and 4 <= b["length"] <= 7
+        from sqlmodel import Session, select
+        from app.db import User, WordGame, engine
+        with Session(engine) as s:
+            uid = s.exec(select(User.id).where(User.username == "wg_many")).one()
+            ans = s.exec(select(WordGame.answer).where(WordGame.user_id == uid).order_by(WordGame.id.desc())).first()
+        assert ans in answers("romcom")
+        seen.add(ans)
+    assert len(seen) == 8                                    # recent answers aren't repeated
+
+
+def test_word_game_anonymous_players_are_isolated():
+    """Logged-out visitors each get their own round (via a key in their signed session), and a
+    guess only ever touches the guesser's own round."""
+    from sqlmodel import Session, select
+    from app.db import WordGame, engine
+    from app.wordgame import DICTIONARY
+
+    def newest_anon_game():
+        with Session(engine) as s:
+            return s.exec(select(WordGame).where(WordGame.user_id.is_(None)).order_by(WordGame.id.desc())).first()
+
+    a, b = TestClient(app), TestClient(app)
+    assert a.get("/words").status_code == 200
+    ga = newest_anon_game()
+    assert b.get("/words").status_code == 200
+    gb = newest_anon_game()
+    assert ga.id != gb.id and ga.anon_key and gb.anon_key and ga.anon_key != gb.anon_key
+    word = next(w for w in sorted(DICTIONARY) if len(w) == len(ga.answer) and w != ga.answer)
+    assert a.post("/words/guess", json={"guess": word}).json()["ok"]
+    with Session(engine) as s:
+        assert s.get(WordGame, ga.id).guesses == word           # A's round got A's guess
+        assert s.get(WordGame, gb.id).guesses == ""             # B's round untouched
+    assert a.get("/words").status_code == 200 and newest_anon_game().id == gb.id   # A resumes, no new round
