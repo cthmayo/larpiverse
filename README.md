@@ -26,6 +26,9 @@ Tests: `pytest -q`
 
 Without `DATABASE_URL`, Vercel falls back to a temporary SQLite file in `/tmp`, and **its data is lost**.
 
+## $LARPIV
+Winning games earns the in-app coin $LARPIV (no cash value). Players can link a wallet and mint their coins as a real ERC-20 on the **Base Sepolia testnet** (test tokens, worthless by design): [token contract](https://sepolia.basescan.org/address/0xa698bf09cD32f22219191bdd78010376b505DfBC).
+
 ## Tech
 FastAPI · Jinja2 · SQLModel (SQLite / Postgres) · Groq `openai/gpt-oss-120b` via the OpenAI-compatible API · Vercel.
 
