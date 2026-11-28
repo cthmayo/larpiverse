@@ -565,3 +565,11 @@ body[data-theme="romcom"] .profile-friend-actions { justify-content: center; }
   body[data-theme="victorian"] .post-body::first-letter,
   body[data-theme="fantasy"] .post-body::first-letter { font-size: 2.6em; }
 }
+
+/* -illion tracks: each world's journey (top->bottom of the gradient) */
+body[data-theme="pirate"]    { --track-a: #7fd3e6; --track-b: #061a33; }
+body[data-theme="scifi"]     { --track-a: #0b3d2a; --track-b: #000; }
+body[data-theme="victorian"] { --track-a: #c9b28a; --track-b: #7fa6c9; }
+body[data-theme="fantasy"]   { --track-a: #8a6a3a; --track-b: #e8c97a; }
+body[data-theme="caveman"]   { --track-a: #a08b6c; --track-b: #1b140e; }
+body[data-theme="romcom"]    { --track-a: #ffd6e5; --track-b: #e0245e; }

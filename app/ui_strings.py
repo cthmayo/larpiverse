@@ -937,3 +937,117 @@ def ui_count(theme: str, n: int) -> Markup:
     """'3 comments' in theme, e.g. '3 hollers'. Kept on one line (never '3' / 'hollers')."""
     word = ui_markup(theme, "comment_one" if n == 1 else "comment_many")
     return Markup('<span class="nw">{} {}</span>').format(n, word)
+
+
+# ---------------------------------------------------------------- the -illion rarity game
+# Merged into UI_EN / UI below so every world has every key (the completeness test checks).
+_ILLION_EN = {
+    "act_illion": 'Rarity Quest',
+    "illion_hint": 'Name the rarest correct answer you can. 7 prompts, 25 seconds each.',
+    "illion_placeholder": 'Your answer…',
+    "illion_submit": 'Submit',
+    "illion_skip": 'Skip',
+    "illion_next": 'Next',
+    "illion_timeout": "Time's up!",
+    "illion_invalid": "Not a valid answer",
+    "illion_skipped": 'Skipped',
+    "illion_unchecked": "Couldn't check that one right now: no points, no harm",
+    "illion_others": 'Others you could have said',
+    "illion_final": 'Round over!',
+    "illion_play_again": 'Play again',
+    "illion_share": 'Share',
+    "illion_copied": 'Copied!',
+    "illion_over": 'This round is over. Play again!',
+    "illion_stale": 'That prompt has already been answered.',
+    "illion_tier_c": 'Common',
+    "illion_tier_u": 'Uncommon',
+    "illion_tier_r": 'Rare',
+    "illion_tier_d": 'Deep cut',
+    "illion_tier_o": 'One in a million!',
+    "reason_illion": 'Rarity round',
+    "stats_illion_heading": 'Rarity Quest',
+    "stats_illion_rounds": 'rounds',
+    "stats_illion_best": 'best score',
+    "stats_illion_avg": 'average',
+    "stats_illion_oneins": 'one-in-a-millions',
+    "stats_no_illion": 'No rarity rounds yet.',
+}
+
+_ILLION_THEMED = {
+    "scifi": {
+        "act_illion": 'Spacillion', "illion_hint": 'TRANSMIT THE RAREST VALID ANSWER. 7 QUERIES · 25 SECONDS EACH.',
+        "illion_placeholder": 'INPUT ANSWER…', "illion_submit": 'TRANSMIT', "illion_skip": 'SKIP', "illion_next": 'NEXT QUERY',
+        "illion_timeout": 'SIGNAL LOST: TIME EXPIRED', "illion_invalid": 'INVALID DATA', "illion_skipped": 'QUERY SKIPPED',
+        "illion_unchecked": 'VERIFICATION OFFLINE: NO POINTS, NO PENALTY', "illion_others": 'OTHER VALID TRANSMISSIONS',
+        "illion_final": 'MISSION COMPLETE', "illion_play_again": 'NEW MISSION', "illion_share": 'BROADCAST',
+        "illion_copied": 'COPIED TO BUFFER', "illion_over": 'MISSION ENDED. Launch a new one.', "illion_stale": 'QUERY ALREADY ANSWERED.',
+        "illion_tier_c": 'COMMON', "illion_tier_u": 'UNCOMMON', "illion_tier_r": 'RARE', "illion_tier_d": 'DEEP SPACE',
+        "illion_tier_o": 'ONE IN A SPACILLION!', "reason_illion": 'Spacillion mission', "stats_illion_heading": 'Spacillion',
+        "stats_illion_rounds": 'missions', "stats_illion_best": 'record', "stats_illion_avg": 'mean',
+        "stats_illion_oneins": 'one-in-a-spacillions', "stats_no_illion": 'NO MISSIONS LOGGED.',
+    },
+    "pirate": {
+        "act_illion": 'Piratillion', "illion_hint": "Name the rarest right answer ye can! 7 riddles, 25 seconds each, matey.",
+        "illion_placeholder": 'Yer answer…', "illion_submit": 'Fire!', "illion_skip": 'Pass', "illion_next": 'Onward',
+        "illion_timeout": "Time's up, ye slowpoke!", "illion_invalid": "That be no answer!", "illion_skipped": 'Passed',
+        "illion_unchecked": "The lookout couldn't check that: no booty, no shame", "illion_others": "What other sea dogs might've said",
+        "illion_final": 'Voyage over!', "illion_play_again": 'Dive again', "illion_share": 'Brag',
+        "illion_copied": 'Copied!', "illion_over": "This voyage be over. Dive again!", "illion_stale": "That riddle's already answered.",
+        "illion_tier_c": 'Common as barnacles', "illion_tier_u": 'Uncommon', "illion_tier_r": 'Rare', "illion_tier_d": 'Deep cut',
+        "illion_tier_o": 'One in a Piratillion!', "reason_illion": 'Piratillion dive', "stats_illion_heading": 'Piratillion',
+        "stats_illion_rounds": 'dives', "stats_illion_best": 'deepest', "stats_illion_avg": 'average',
+        "stats_illion_oneins": 'one-in-a-piratillions', "stats_no_illion": "No dives yet, landlubber.",
+    },
+    "victorian": {
+        "act_illion": 'Teacupillion', "illion_hint": 'Pray name the rarest correct answer you can. Seven questions, twenty-five seconds apiece.',
+        "illion_placeholder": 'Your answer, if you please…', "illion_submit": 'Submit', "illion_skip": 'Decline', "illion_next": 'Proceed',
+        "illion_timeout": 'Time, I fear, has run out!', "illion_invalid": 'Most irregular: not a valid answer', "illion_skipped": 'Declined',
+        "illion_unchecked": 'Our clerk could not verify that just now: no points, no disgrace', "illion_others": 'Others one might have offered',
+        "illion_final": 'The ascent is concluded!', "illion_play_again": 'Ascend once more', "illion_share": 'Send a telegram',
+        "illion_copied": 'Copied!', "illion_over": 'This round has concluded. Begin anew!', "illion_stale": 'That question is already answered.',
+        "illion_tier_c": 'Commonplace', "illion_tier_u": 'Uncommon', "illion_tier_r": 'Rare', "illion_tier_d": 'Most recherché',
+        "illion_tier_o": 'One in a Teacupillion!', "reason_illion": 'Teacupillion ascent', "stats_illion_heading": 'Teacupillion',
+        "stats_illion_rounds": 'ascents', "stats_illion_best": 'highest', "stats_illion_avg": 'average',
+        "stats_illion_oneins": 'one-in-a-teacupillions', "stats_no_illion": 'No ascents recorded as yet.',
+    },
+    "fantasy": {
+        "act_illion": 'Dragonillion', "illion_hint": 'Speak the rarest true answer thou canst. Seven riddles, five-and-twenty heartbeats each.',
+        "illion_placeholder": 'Thine answer…', "illion_submit": 'Speak', "illion_skip": 'Pass', "illion_next": 'Onward',
+        "illion_timeout": 'The hourglass is spent!', "illion_invalid": 'That is no true answer', "illion_skipped": 'Passed',
+        "illion_unchecked": 'The oracle is silent: no glory, no shame', "illion_others": 'Other answers the sages know',
+        "illion_final": 'The flight is ended!', "illion_play_again": 'Fly again', "illion_share": 'Herald',
+        "illion_copied": 'Copied!', "illion_over": 'This quest is done. Fly again!', "illion_stale": 'That riddle is already answered.',
+        "illion_tier_c": 'Common', "illion_tier_u": 'Uncommon', "illion_tier_r": 'Rare', "illion_tier_d": 'Ancient lore',
+        "illion_tier_o": 'One in a Dragonillion!', "reason_illion": 'Dragonillion flight', "stats_illion_heading": 'Dragonillion',
+        "stats_illion_rounds": 'flights', "stats_illion_best": 'farthest', "stats_illion_avg": 'average',
+        "stats_illion_oneins": 'one-in-a-dragonillions', "stats_no_illion": 'No flights yet.',
+    },
+    "caveman": {
+        "act_illion": 'Rockillion', "illion_hint": 'SAY RARE RIGHT THING. 7 ASK. 25 BREATH EACH.',
+        "illion_placeholder": 'YOU SAY…', "illion_submit": 'SAY', "illion_skip": 'NO KNOW', "illion_next": 'MORE',
+        "illion_timeout": 'TOO SLOW! SUN GO DOWN.', "illion_invalid": 'THAT NOT RIGHT', "illion_skipped": 'NO SAY',
+        "illion_unchecked": 'WISE ROCK SLEEP. NO SHINY, NO BONK.', "illion_others": 'OTHER CAVE PEOPLE SAY',
+        "illion_final": 'HUNT DONE!', "illion_play_again": 'GO DEEPER', "illion_share": 'SHOW TRIBE',
+        "illion_copied": 'COPY!', "illion_over": 'HUNT OVER. GO AGAIN!', "illion_stale": 'ALREADY SAY THAT ONE.',
+        "illion_tier_c": 'EVERYONE SAY', "illion_tier_u": 'NOT MANY SAY', "illion_tier_r": 'RARE', "illion_tier_d": 'DEEP DEEP',
+        "illion_tier_o": 'ONE IN ROCKILLION!', "reason_illion": 'Rockillion hunt', "stats_illion_heading": 'Rockillion',
+        "stats_illion_rounds": 'hunts', "stats_illion_best": 'deepest', "stats_illion_avg": 'middle',
+        "stats_illion_oneins": 'one-in-rockillions', "stats_no_illion": 'NO HUNT YET.',
+    },
+    "romcom": {
+        "act_illion": 'Crushillion 💘', "illion_hint": "Surprise me with the rarest right answer, gorgeous. 7 prompts, 25 seconds each 😘",
+        "illion_placeholder": 'Whisper your answer…', "illion_submit": 'Send 💌', "illion_skip": 'Pass', "illion_next": 'Next date',
+        "illion_timeout": 'Too slow, darling! ⏰', "illion_invalid": "Cute, but that's not right", "illion_skipped": 'Ghosted',
+        "illion_unchecked": "Cupid's busy, couldn't check: no points, no heartbreak", "illion_others": 'Others who caught my eye',
+        "illion_final": "That's a wrap! 🎬", "illion_play_again": 'Fall again', "illion_share": 'Gush',
+        "illion_copied": 'Copied! 💕', "illion_over": 'This round is over. Fall again!', "illion_stale": 'You already answered that one, sweetie.',
+        "illion_tier_c": 'Basic', "illion_tier_u": 'Intriguing', "illion_tier_r": 'Rare catch', "illion_tier_d": 'Hidden gem',
+        "illion_tier_o": 'One in a Crushillion! 💘', "reason_illion": 'Crushillion round', "stats_illion_heading": 'Crushillion',
+        "stats_illion_rounds": 'rounds', "stats_illion_best": 'best', "stats_illion_avg": 'average',
+        "stats_illion_oneins": 'one-in-a-crushillions', "stats_no_illion": 'No crushes yet 💔',
+    },
+}
+
+UI_EN.update(_ILLION_EN)
+for _t, _d in _ILLION_THEMED.items():
+    UI[_t].update(_d)

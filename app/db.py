@@ -206,6 +206,49 @@ class ApiUsage(SQLModel, table=True):
     units: int = 0
 
 
+class IllionRound(SQLModel, table=True):
+    """One round (7 prompts) of the -illion rarity game. prompts = comma-separated prompt ids."""
+    id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: Optional[int] = Field(default=None, foreign_key="user.id", index=True)
+    anon_key: Optional[str] = Field(default=None, max_length=32, index=True)
+    theme: str
+    prompts: str
+    step: int = 0                       # index of the prompt being answered
+    prompt_started_at: datetime = Field(default_factory=_utcnow)
+    score: int = 0
+    status: str = "playing"             # playing | done | abandoned (left mid-round) | skipped (left untouched)
+    created_at: datetime = Field(default_factory=_utcnow)
+    finished_at: Optional[datetime] = None
+
+
+class IllionPick(SQLModel, table=True):
+    """One answer in a round. answer_key (normalised canonical) feeds crowd rarity per prompt."""
+    __table_args__ = (UniqueConstraint("round_id", "step"),)
+    id: Optional[int] = Field(default=None, primary_key=True)
+    round_id: int = Field(foreign_key="illionround.id", index=True)
+    step: int
+    prompt_id: str = Field(max_length=32, index=True)
+    raw: str = Field(default="", max_length=64)
+    answer_key: str = Field(default="", max_length=64, index=True)
+    tier: str = Field(default="", max_length=1)
+    points: int = 0
+    outcome: str = Field(default="invalid", max_length=12)  # ok | invalid | skipped | timeout | unchecked
+    created_at: datetime = Field(default_factory=_utcnow)
+
+
+class IllionAnswer(SQLModel, table=True):
+    """An answer the AI judged (not in the curated list). tier 'x' = judged wrong (cached too)."""
+    __table_args__ = (UniqueConstraint("prompt_id", "key"),)
+    id: Optional[int] = Field(default=None, primary_key=True)
+    theme: str
+    prompt_id: str = Field(max_length=32, index=True)
+    key: str = Field(max_length=64)
+    canonical: str = Field(max_length=64)
+    tier: str = Field(max_length=1)
+    source: str = "ai"
+    created_at: datetime = Field(default_factory=_utcnow)
+
+
 class Vote(SQLModel, table=True):
     __table_args__ = (UniqueConstraint("user_id", "target_type", "target_id"),)
     id: Optional[int] = Field(default=None, primary_key=True)

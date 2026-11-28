@@ -11,7 +11,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
-from .db import CoinTx, WordGame
+from .db import CoinTx, IllionRound, WordGame
 
 BASE_WIN = 10
 PER_SPARE_GUESS = 5      # 6-guess win = 10, 1-guess win = 35
@@ -58,6 +58,34 @@ def award_word_win(session: Session, game: WordGame) -> tuple[int, bool]:
         session.rollback()
         return 0, False
     return amount, amount < win_reward(guesses)
+
+
+ILLION_PER_COIN = 20     # 1 coin per 20 points
+ILLION_MAX = 35
+
+
+def illion_reward(score: int) -> int:
+    return min(ILLION_MAX, max(0, score) // ILLION_PER_COIN)
+
+
+def award_illion(session: Session, rnd: IllionRound) -> tuple[int, bool]:
+    """Pay for a finished -illion round (shares the daily cap). Idempotent per round."""
+    if rnd.user_id is None or rnd.status != "done":
+        return 0, False
+    full = illion_reward(rnd.score)
+    ref = f"illion:{rnd.id}"
+    if full <= 0 or session.exec(select(CoinTx).where(CoinTx.ref == ref)).first():
+        return 0, False
+    amount = min(full, max(0, DAILY_CAP - earned_today(session, rnd.user_id)))
+    if amount <= 0:
+        return 0, True
+    session.add(CoinTx(user_id=rnd.user_id, amount=amount, reason="illion", ref=ref))
+    try:
+        session.commit()
+    except IntegrityError:
+        session.rollback()
+        return 0, False
+    return amount, amount < full
 
 
 def recent(session: Session, user_id: int, n: int = 8) -> list[CoinTx]:

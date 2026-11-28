@@ -25,6 +25,8 @@ These are on top of the basic version (text posts, login, comments, votes, theme
 - [x] **Reels stats:** record distance scrolled / number of reels watched per user (count slides activated in reels.js, batch them to the server), and show them on profiles ("Reels watched: 214").
   Done 2026-11-28: a profile **Stats tab** (`/u/<name>/stats`) shows reels watched and distance scrolled, plus rounds completed, win %, current and best streak, and the guess distribution. The streak also shows at the end of each round.
 - [ ] Stats ideas: per-world breakdowns, a site-wide leaderboard (longest streak, most metres scrolled), badges/achievements ('Scrolled a kilometre', '10-win streak').
+- [x] **-illion rarity game** (Krillion-style: Rockillion, Piratillion, Spacillion, Teacupillion, Dragonillion, Crushillion). 7 themed prompts × 25s, rarer correct answers score more; curated lists + AI judge for unlisted answers + crowd frequency; per-world mascot track; Stats card and coins.
+- [ ] -illion extras: more prompts per world, a daily shared round with a leaderboard, players suggesting prompts, showing "X% of players said this".
 - [ ] Word game extras: hard mode (revealed hints must be reused), a daily shared puzzle per world with a leaderboard, and a themed definition or in-world LLM fact after each round.
 - [ ] Games ideas: a daily in-world riddle/quiz (LLM-generated per world), a 'translate this' guessing game (guess the original sentence from its pirate/caveman version), world-vs-world leaderboards, a collaborative story where each post continues the last.
 

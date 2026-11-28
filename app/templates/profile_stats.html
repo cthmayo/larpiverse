@@ -44,7 +44,7 @@
       <ul class="tx-list">
         {% for t in treasury.recent %}
           <li><span class="tx-amt {{ 'pos' if t.amount > 0 else 'neg' }}">{{ '+' if t.amount > 0 }}{{ t.amount }}</span>
-              <span>{{ ui('reason_' ~ t.reason) if t.reason in ('word_win', 'bridge_out') else t.reason }}</span>
+              <span>{{ ui('reason_' ~ t.reason) if t.reason in ('word_win', 'bridge_out', 'illion') else t.reason }}</span>
               {% if t.detail %}<a href="https://sepolia.basescan.org/tx/{{ t.detail }}" target="_blank" rel="noopener noreferrer">↗</a>{% endif %}
               <time class="meta">{{ t.created_at.strftime("%d %b %H:%M") }}</time></li>
         {% endfor %}
@@ -83,6 +83,20 @@
     </ol>
   {% else %}
     <p class="empty">{{ ui('stats_no_words') }}</p>
+  {% endif %}
+</section>
+
+<section class="card stats-card">
+  <h2>{{ themes[theme].illion_mascot }} {{ ui('stats_illion_heading') }}</h2>
+  {% if ill.played %}
+    <ul class="stat-tiles">
+      <li><strong>{{ ill.played }}</strong><span>{{ ui('stats_illion_rounds') }}</span></li>
+      <li><strong>{{ ill.best }}</strong><span>{{ ui('stats_illion_best') }}</span></li>
+      <li><strong>{{ ill.average }}</strong><span>{{ ui('stats_illion_avg') }}</span></li>
+      <li><strong>{{ ill.oneins }}</strong><span>{{ ui('stats_illion_oneins') }}</span></li>
+    </ul>
+  {% else %}
+    <p class="empty">{{ ui('stats_no_illion') }}</p>
   {% endif %}
 </section>
 {% endblock %}

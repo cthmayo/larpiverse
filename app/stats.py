@@ -10,7 +10,9 @@ from datetime import datetime, timezone
 
 from sqlmodel import Session, select
 
-from .db import ReelStats, WordGame
+from sqlalchemy import func
+
+from .db import IllionPick, IllionRound, ReelStats, WordGame
 
 PX_TO_METRES = 0.0254 / 96     # a CSS pixel is 1/96 inch
 MAX_WATCHED_PER_REPORT = 100   # clamps so a tampered client can't inflate stats wildly
@@ -68,4 +70,22 @@ def word_stats(session: Session, user_id: int) -> dict:
         "current_streak": run,
         "best_streak": best,
         "distribution": [{"guesses": n, "count": c, "pct": round(100 * c / top)} for n, c in distribution.items()],
+    }
+
+
+def illion_stats(session: Session, user_id: int) -> dict:
+    """-illion game: finished rounds (done + abandoned mid-way), best/average score, rarest finds."""
+    rounds = session.exec(select(IllionRound).where(IllionRound.user_id == user_id,
+                                                    IllionRound.status.in_(["done", "abandoned"]))).all()
+    done = [r.score for r in rounds if r.status == "done"]
+    ids = [r.id for r in rounds]
+    oneins = 0
+    if ids:
+        oneins = session.exec(select(func.count()).select_from(IllionPick).where(
+            IllionPick.round_id.in_(ids), IllionPick.tier == "o")).one()
+    return {
+        "played": len(rounds),
+        "best": max(done, default=0),
+        "average": round(sum(done) / len(done)) if done else 0,
+        "oneins": oneins,
     }

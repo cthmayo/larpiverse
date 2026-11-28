@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}{{ ui_text('act_illion') }} · LARPiverse{% endblock %}
+{% block content %}
+{%- set th = themes[theme] %}
+<section class="card illion" id="illion"
+  data-game='{{ game|tojson }}'
+  data-dir="{{ th.illion_dir }}"
+  data-unit="{{ th.illion_unit }}"
+  data-mascot="{{ th.illion_mascot }}"
+  data-tiers='{{ {"c": ui_text("illion_tier_c"), "u": ui_text("illion_tier_u"), "r": ui_text("illion_tier_r"), "d": ui_text("illion_tier_d"), "o": ui_text("illion_tier_o")}|tojson }}'
+  data-msg='{{ {"timeout": ui_text("illion_timeout"), "invalid": ui_text("illion_invalid"), "skipped": ui_text("illion_skipped"), "unchecked": ui_text("illion_unchecked"), "final": ui_text("illion_final"), "copied": ui_text("illion_copied"), "coins": ui_text("coins_earned").replace("{coin}", th.coin_name) ~ " " ~ th.coin_icon, "capped": ui_text("coins_capped").replace("{coin}", th.coin_name)}|tojson }}'
+  data-share-title="{{ ui_text('act_illion') }}">
+  <h1>{{ ui('act_illion') }}</h1>
+  <p class="meta illion-hint">{{ ui('illion_hint') }}</p>
+
+  <div class="ill-stage">
+    <div class="ill-track" id="ill-track" data-dir="{{ th.illion_dir }}" aria-hidden="true">
+      {% for m in [100, 300, 500, 700] %}<span class="ill-mark" style="--m: {{ m / 700 }}">{{ m }}</span>{% endfor %}
+      <span class="ill-mascot" id="ill-mascot">{{ th.illion_mascot }}</span>
+    </div>
+
+    <div class="ill-main">
+      <p class="ill-score"><strong id="ill-score">{{ game.score }}</strong> <span>{{ th.illion_unit }}</span></p>
+
+      <div class="ill-play" id="ill-play" {% if game.status != 'playing' %}hidden{% endif %}>
+        <p class="ill-step meta" id="ill-step"></p>
+        <h2 class="ill-prompt" id="ill-prompt"></h2>
+        <div class="ill-timer" aria-hidden="true"><span id="ill-timer-bar"></span></div>
+        <form class="ill-form" id="ill-form" autocomplete="off">
+          <input id="ill-input" name="answer" maxlength="60" placeholder="{{ ui_text('illion_placeholder') }}"
+                 aria-label="{{ ui_text('illion_placeholder') }}" autocapitalize="off" spellcheck="false">
+          <button class="btn" id="ill-submit">{{ ui('illion_submit') }}</button>
+          <button class="link ill-skip" id="ill-skip" type="button">{{ ui('illion_skip') }}</button>
+        </form>
+      </div>
+
+      <div class="ill-reveal" id="ill-reveal" hidden role="status" aria-live="polite">
+        <p class="ill-verdict" id="ill-verdict"></p>
+        <p class="ill-others-h meta">{{ ui('illion_others') }}</p>
+        <ul class="ill-others" id="ill-others"></ul>
+        <button class="btn" id="ill-next" type="button">{{ ui('illion_next') }}</button>
+      </div>
+
+      <div class="ill-end" id="ill-end" {% if game.status == 'playing' %}hidden{% endif %}>
+        <p class="ill-end-msg">{{ ui('illion_final') }}</p>
+        <ol class="ill-history" id="ill-history"></ol>
+        <p class="words-coins" id="ill-coins" hidden></p>
+        <div class="words-end-actions">
+          <form method="post" action="/illion/new"><button class="btn">{{ ui('illion_play_again') }}</button></form>
+          <button class="btn words-share" id="ill-share" type="button">{{ ui('illion_share') }}</button>
+        </div>
+      </div>
+      <p class="words-toast" id="ill-toast" role="status" aria-live="polite"></p>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', path='illion.js') }}?v={{ asset_v }}"></script>{% endblock %}

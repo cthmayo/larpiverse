@@ -34,6 +34,7 @@
             <a href="/friends">Friends{% if friends_panel and friends_panel.requests %} <span class="badge">{{ friends_panel.requests|length }}</span>{% endif %}</a>
             <a href="/reels">{{ ui('act_reels') }}</a>
             <a href="/words">{{ ui('act_words') }}</a>
+            <a href="/illion">{{ ui('act_illion') }}</a>
             <a href="/settings">{{ ui('edit_profile') }}</a>
             <form method="post" action="/logout"><button class="link">{{ ui('log_out') }}</button></form>
           </div>
@@ -57,6 +58,7 @@
     {% endif %}
     <a class="act{{ ' on' if path.startswith('/reels') else '' }}" href="/reels"><span class="act-icon" aria-hidden="true">🎬</span><span class="act-name">{{ ui('act_reels') }}</span></a>
     <a class="act{{ ' on' if path.startswith('/words') else '' }}" href="/words"><span class="act-icon" aria-hidden="true">🔤</span><span class="act-name">{{ ui('act_words') }}</span></a>
+    <a class="act{{ ' on' if path.startswith('/illion') else '' }}" href="/illion"><span class="act-icon" aria-hidden="true">{{ themes[theme].illion_mascot }}</span><span class="act-name">{{ ui('act_illion') }}</span></a>
     <span class="act soon"><span class="act-icon" aria-hidden="true">🎲</span><span class="act-name">{{ ui('act_soon') }}</span></span>
   </aside>
   <main class="container">

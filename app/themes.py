@@ -113,3 +113,17 @@ def is_valid(theme: str) -> bool:
 def fonts_url(keys) -> str:
     """Google Fonts stylesheet URL for the given theme keys."""
     return "https://fonts.googleapis.com/css2?" + "&".join(THEMES[k]["fonts"] for k in keys) + "&display=swap"
+
+
+# -illion game: the mascot that travels further the more points you score, which way it goes,
+# and what the score is "measured" in.
+_ILLION = {
+    "pirate":    ("🐙", "down",  "fathoms deep"),
+    "scifi":     ("🚀", "up",    "light-years out"),
+    "victorian": ("🎈", "up",    "feet aloft"),
+    "fantasy":   ("🐉", "right", "leagues flown"),
+    "caveman":   ("🦣", "down",  "steps into cave"),
+    "romcom":    ("💘", "up",    "butterflies"),
+}
+for _k, (_m, _d, _u) in _ILLION.items():
+    THEMES[_k].update(illion_mascot=_m, illion_dir=_d, illion_unit=_u)

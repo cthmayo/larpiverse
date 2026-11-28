@@ -15,3 +15,6 @@ VT323, Share Tech Mono, Pirata One, Kalam, IM Fell English (and SC), EB Garamond
 
 ## Word list
 - `app/data/words.txt`: the **ENABLE** word list (Enhanced North American Benchmark Lexicon), which is in the public domain, filtered to 4–7 letter words. Source: https://github.com/dolph/dictionary (enable1.txt). It's used only to check that guesses are real words. Answers come from the hand-picked themed lists in `app/wordlists.py`.
+
+## -illion game
+- The game mechanic (name the rarest correct answer; Common → One-in-a-million tiers) is inspired by **Krillion**. Names, prompts, answer lists and artwork here are our own; prompts and starting rarities in `app/illion_data.py` were written for this project.

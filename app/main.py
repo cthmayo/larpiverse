@@ -21,7 +21,7 @@ from sqlalchemy import func  # noqa: E402
 from sqlmodel import Session, select  # noqa: E402
 from starlette.middleware.sessions import SessionMiddleware  # noqa: E402
 
-from . import auth, chain, coins, dms, friends, lazy, links, llm, reels, stats, wordgame  # noqa: E402
+from . import auth, chain, coins, dms, friends, illion, lazy, links, llm, reels, stats, wordgame  # noqa: E402
 from .db import (  # noqa: E402
     DB_IS_EPHEMERAL,
     DB_KIND,
@@ -448,7 +448,7 @@ def view_profile_stats(username: str, request: Request, session: Session = Depen
                             "token_on": chain.configured(), "bridge_min": coins.BRIDGE_MIN,
                             "tx": request.query_params.get("tx"), "bridge_msg": request.query_params.get("bridge")},
                   reel=reel, distance=stats.format_distance(reel["metres"]),
-                  words=stats.word_stats(session, owner.id))
+                  words=stats.word_stats(session, owner.id), ill=stats.illion_stats(session, owner.id))
 
 
 @app.post("/settings/wallet")
@@ -993,6 +993,49 @@ def words_new(request: Request, session: Session = Depends(get_session)):
     if wants_json(request):
         return wordgame.board(game)
     return redirect("/words")
+
+
+# ---------------------------------------------------------------- -illion rarity game
+
+@app.get("/illion", response_class=HTMLResponse)
+def illion_page(request: Request, session: Session = Depends(get_session)):
+    user, uid, anon, theme = _word_player(request, session)
+    rnd = illion.current_round(session, uid, anon, theme) or illion.new_round(session, uid, anon, theme)
+    return render(request, "illion.html", session, game=illion.state(session, rnd))
+
+
+@app.post("/illion/answer")
+async def illion_answer(request: Request, session: Session = Depends(get_session)):
+    user, uid, anon, theme = _word_player(request, session)
+    try:
+        data = await request.json()
+    except ValueError:
+        data = {}
+    rnd = illion.current_round(session, uid, anon, theme)
+    if rnd is None:
+        return JSONResponse({"ok": False, "error": ui_text(theme, "illion_over")}, status_code=409)
+    try:
+        step = int(data.get("step", -1))
+    except (TypeError, ValueError):
+        step = -1
+    try:
+        res = illion.answer(session, rnd, step, str(data.get("answer", "") or ""))
+    except illion.AnswerError as e:
+        return JSONResponse({"ok": False, "code": e.code, "error": ui_text(theme, e.code)}, status_code=409)
+    out = {"ok": True, **res, "state": illion.state(session, rnd)}
+    if rnd.status == "done" and user is not None:
+        earned, capped = coins.award_illion(session, rnd)
+        out.update(coins_earned=earned, coins_capped=capped, balance=coins.balance(session, user.id))
+    return JSONResponse(out)
+
+
+@app.post("/illion/new")
+def illion_new(request: Request, session: Session = Depends(get_session)):
+    user, uid, anon, theme = _word_player(request, session)
+    rnd = illion.new_round(session, uid, anon, theme)
+    if wants_json(request):
+        return JSONResponse(illion.state(session, rnd))
+    return redirect("/illion")
 
 
 # ---------------------------------------------------------------- friends
