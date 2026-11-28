@@ -152,6 +152,10 @@ UI_EN: dict[str, str] = {
 PLAIN_KEYS: frozenset[str] = frozenset({"act_feed", "act_reels", "messages", "log_out", "new_post", "edit_profile", "my_profile",
                                        "hot", "new", "top", "log_in", "join", "username", "password"})
 
+# Themed in each world, but with no English hover/long-press tooltip (the game names are names,
+# and 'by' needs no translation).
+NO_TIP_KEYS: frozenset[str] = frozenset({"by", "act_words", "act_illion", "stats_words_heading", "stats_illion_heading"})
+
 UI: dict[str, dict[str, str]] = {
     "scifi": {
         "settings": "PROFILE",
@@ -928,7 +932,7 @@ def ui_text(theme: str, key: str) -> str:
 def ui_markup(theme: str, key: str) -> Markup:
     """Themed word wrapped so its English shows on hover / long-press."""
     themed, en = ui_text(theme, key), UI_EN[key]
-    if themed == en:
+    if themed == en or key in NO_TIP_KEYS:
         return Markup(escape(themed))
     return Markup('<span class="ui" data-en="{}">{}</span>').format(en, themed)
 

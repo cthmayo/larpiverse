@@ -153,3 +153,11 @@ def test_illion_in_nav_and_stats_empty():
     home = c.get("/").text
     assert 'href="/illion"' in home and "Rockillion" in home
     assert "Rockillion" in c.get("/u/ill_nav/stats").text
+
+
+def test_game_names_and_by_have_no_tooltip():
+    from app.ui_strings import ui_markup
+    for key in ("by", "act_words", "act_illion"):
+        html = str(ui_markup("pirate", key))
+        assert "data-en" not in html and html
+    assert "data-en" in str(ui_markup("pirate", "illion_submit"))

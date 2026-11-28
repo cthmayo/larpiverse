@@ -200,7 +200,7 @@ def test_each_world_renders_its_own_words_and_fonts():
         for page in (c.get("/").text, c.get(url).text):
             assert f'data-theme="{theme}"' in page
             assert ">Log out<" in page and 'data-en="Log out"' not in page   # plain English everywhere
-            assert str(escape(UI[theme]["by"])) in page and 'data-en="by"' in page   # still themed
+            assert str(escape(UI[theme]["by"])) in page and 'data-en="by"' not in page   # themed, no tooltip
             assert THEMES[theme]["fonts"].split("&")[0] in page  # this world's Google Font is loaded
         feed = c.get("/").text
         assert ">Hot<" in feed and ">New<" in feed and ">Top<" in feed and 'data-en="Hot"' not in feed   # plain English
