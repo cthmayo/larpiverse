@@ -307,6 +307,16 @@ def translate_comments_batch(items: list[tuple[int, str]], theme: str, post_titl
     )
 
 
+def reel_captions(items: list[tuple[int, str]], theme: str) -> dict[int, str]:
+    """A short in-world caption for each video title (id, title), in one call."""
+    return _batch_rewrite(
+        items, theme,
+        "For each YouTube video title below, write a short in-world caption (max 15 words) for the theme",
+        "Write it as someone from this world excitedly introducing the clip to a friend. Base it ONLY "
+        "on the title: don't invent details. Drop hashtags, channel names and clickbait.",
+    )
+
+
 def _batch_rewrite(items: list[tuple[int, str]], theme: str, instruction: str, guidance: str) -> dict[int, str]:
     if not items:
         return {}

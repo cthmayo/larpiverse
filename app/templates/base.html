@@ -28,6 +28,7 @@
           <div class="menu-panel">
             <a href="/u/{{ user.username }}">{{ ui('your_profile') }} <span class="menu-user">({{ user.username }})</span></a>
             <a href="/messages">{{ ui('messages') }}</a>
+            <a href="/reels">{{ ui('act_reels') }}</a>
             <a href="/settings">{{ ui('settings') }}</a>
             <form method="post" action="/logout"><button class="link">{{ ui('log_out') }}</button></form>
           </div>
@@ -38,15 +39,27 @@
       {% endif %}
     </nav>
   </header>
+  {%- set path = request.url.path if request else '' %}
+  <div class="layout">
+  <aside class="activities" aria-label="{{ ui_text('act_heading') }}">
+    <p class="act-heading">{{ ui('act_heading') }}</p>
+    <a class="act{{ ' on' if path == '/' or path.startswith('/p/') else '' }}" href="/"><span class="act-icon" aria-hidden="true">{{ themes[theme].emoji }}</span><span class="act-name">{{ ui('act_feed') }}</span></a>
+    <a class="act{{ ' on' if path.startswith('/reels') else '' }}" href="/reels"><span class="act-icon" aria-hidden="true">🎬</span><span class="act-name">{{ ui('act_reels') }}</span></a>
+    {% if user %}
+    <a class="act{{ ' on' if path.startswith('/messages') else '' }}" href="/messages"><span class="act-icon" aria-hidden="true">{{ themes[theme].inbox_icon }}</span><span class="act-name">{{ ui('messages') }}</span>{% if unread_total %}<span class="badge">{{ unread_total if unread_total < 10 else '9+' }}</span>{% endif %}</a>
+    {% endif %}
+    <span class="act soon"><span class="act-icon" aria-hidden="true">🎲</span><span class="act-name">{{ ui('act_soon') }}</span></span>
+  </aside>
   <main class="container">
     {% if ephemeral_db %}
       <p class="banner error">⚠️ No database connected (DATABASE_URL is not set). Accounts and posts are temporary and will vanish. Connect Neon Postgres in Vercel → Storage, then redeploy.</p>
     {% endif %}
-    {% if not user %}
+    {% if not user and not path.startswith('/reels') %}
       <p class="banner">{{ ui('visitor') }} <a href="/register">{{ ui('join_cta') }}</a></p>
     {% endif %}
     {% block content %}{% endblock %}
   </main>
+  </div>
   <script src="{{ url_for('static', path='app.js') }}?v={{ asset_v }}"></script>
   {% block scripts %}{% endblock %}
 </body>

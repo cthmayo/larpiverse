@@ -131,6 +131,28 @@ class MessageTranslation(SQLModel, table=True):
     body: str
 
 
+class ReelVideo(SQLModel, table=True):
+    """A YouTube Short in a world's shared reel pool (one row per video per world).
+    The pool is shared by every viewer, so YouTube's ~100 searches/day quota goes a long way."""
+    __table_args__ = (UniqueConstraint("video_id", "theme"),)
+    id: Optional[int] = Field(default=None, primary_key=True)
+    video_id: str = Field(max_length=32, index=True)
+    theme: str = Field(index=True)
+    title: str = ""
+    channel: str = ""
+    duration_s: int = 0
+    query: str = ""
+    caption: str = ""  # short in-world caption written by the LLM (cached)
+    hidden: bool = False  # reported, or found to be unplayable
+    fetched_at: datetime = Field(default_factory=_utcnow)
+
+
+class ApiUsage(SQLModel, table=True):
+    """Daily external-API quota spent (e.g. YouTube units), keyed like 'youtube:2026-11-28' (Pacific day)."""
+    key: str = Field(primary_key=True, max_length=64)
+    units: int = 0
+
+
 class Vote(SQLModel, table=True):
     __table_args__ = (UniqueConstraint("user_id", "target_type", "target_id"),)
     id: Optional[int] = Field(default=None, primary_key=True)

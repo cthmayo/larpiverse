@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ ui_text('act_reels') }} · LARPiverse{% endblock %}
+{% block body_class %}reels-page{% endblock %}
+{% block content %}
+<div class="reels-wrap" id="reels"
+     data-configured="{{ 'yes' if configured else 'no' }}"
+     data-reported="{{ ui_text('reels_reported') }}"
+     data-empty="{{ ui_text('reels_empty') }}"
+     data-error="{{ ui_text('reels_error') }}"
+     data-unavailable="{{ ui_text('reels_error') }}">
+  {% if configured %}
+    <div class="reel-feed" id="reel-feed" tabindex="0" aria-label="{{ ui_text('act_reels') }}">
+      <div class="reel-status" id="reel-status">{{ ui('reels_loading') }}</div>
+    </div>
+    <button class="reel-sound btn" id="reel-sound" type="button" aria-pressed="false">🔇 {{ ui('reels_unmute') }}</button>
+  {% else %}
+    <section class="card narrow reel-off">
+      <h1>{{ ui('act_reels') }}</h1>
+      <p>{{ ui('reels_unavailable') }}</p>
+      <a class="btn" href="/">{{ ui('back_home') }}</a>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}{% if configured %}<script src="{{ url_for('static', path='reels.js') }}?v={{ asset_v }}"></script>{% endif %}{% endblock %}

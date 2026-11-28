@@ -20,7 +20,7 @@ from sqlalchemy import func  # noqa: E402
 from sqlmodel import Session, select  # noqa: E402
 from starlette.middleware.sessions import SessionMiddleware  # noqa: E402
 
-from . import auth, dms, lazy, links, llm  # noqa: E402
+from . import auth, dms, lazy, links, llm, reels  # noqa: E402
 from .db import (  # noqa: E402
     DB_IS_EPHEMERAL,
     DB_KIND,
@@ -100,7 +100,7 @@ def healthz():
     """Deployment sanity check (no secrets): which DB and whether an LLM key is configured."""
     return {"db": DB_KIND, "db_ephemeral": DB_IS_EPHEMERAL, "llm_configured": bool(os.getenv("LLM_API_KEY")),
             "llm_models": llm.models(),
-            "secret_key_set": bool(os.getenv("SECRET_KEY"))}
+            "secret_key_set": bool(os.getenv("SECRET_KEY")), "reels_configured": reels.configured()}
 
 
 def redirect(url: str) -> RedirectResponse:
@@ -787,6 +787,35 @@ def messages_poll(conv_id: int, request: Request, after: int = 0, last_day: str 
         "seen": dms.seen_by_other(session, conv, me.id),
         "unread_total": dms.unread_total(session, me.id),
     }
+
+
+# ---------------------------------------------------------------- reels (YouTube Shorts per world)
+
+@app.get("/reels", response_class=HTMLResponse)
+def reels_page(request: Request, session: Session = Depends(get_session)):
+    # The page itself never waits on YouTube: reels.js fetches the first batch straight away.
+    return render(request, "reels.html", session, configured=reels.configured())
+
+
+@app.get("/reels/more")
+def reels_more(request: Request, seen: str = "", session: Session = Depends(get_session)):
+    user = auth.current_user(request, session)
+    theme = user.theme if user else DEFAULT_THEME
+    if not reels.configured():
+        return {"html": "", "count": 0, "configured": False}
+    seen_ids = set([s for s in seen.split(",") if s][-400:])
+    videos = reels.next_batch(session, theme, seen_ids)
+    reels.ensure_captions(session, videos, theme)
+    return {"html": render_fragment("_reel_slides.html", theme, videos=videos, user=user),
+            "count": len(videos), "configured": True}
+
+
+@app.post("/reels/{reel_id}/report")
+def reels_report(reel_id: int, request: Request, session: Session = Depends(get_session)):
+    require_user(request, session)
+    if not reels.hide(session, reel_id):
+        raise HTTPException(status_code=404)
+    return {"ok": True}
 
 
 # ---------------------------------------------------------------- errors

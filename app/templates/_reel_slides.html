@@ -1,0 +1,18 @@
+{#- One full-screen slide per video. The thumbnail is swapped for the YouTube player by reels.js
+    only while the slide is on screen, so a long feed never runs dozens of players at once. -#}
+{%- for v in videos %}
+<section class="reel" data-vid="{{ v.video_id }}" data-id="{{ v.id }}">
+  <div class="reel-frame">
+    <img class="reel-thumb" src="https://i.ytimg.com/vi/{{ v.video_id }}/hqdefault.jpg" alt="" loading="lazy">
+  </div>
+  <div class="reel-info">
+    {% if v.caption %}<p class="reel-caption">{{ v.caption }}</p>{% endif %}
+    <p class="reel-title">{{ v.title }}</p>
+    <p class="reel-meta">
+      <span class="reel-channel">{{ v.channel }}</span> ·
+      <a href="https://www.youtube.com/shorts/{{ v.video_id }}" target="_blank" rel="noopener noreferrer">{{ ui('reels_watch_on') }} ↗</a>
+      {% if user %}<button class="link reel-report" type="button" data-id="{{ v.id }}" title="{{ ui_text('reels_report') }}">⚑</button>{% endif %}
+    </p>
+  </div>
+</section>
+{%- endfor %}

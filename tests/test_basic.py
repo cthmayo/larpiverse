@@ -732,3 +732,111 @@ def test_viewing_a_profile_heals_the_bio():
         uid = s.exec(select(User.id).where(User.username == "heal_bio_owner")).one()
     _strip_world("romcom", user_id=uid)
     assert "[Rom-Com] old bio text" in reader.get("/u/heal_bio_owner").text
+
+
+# ---------------------------------------------------------------- reels (YouTube mocked)
+
+class _FakeYT:
+    """Stands in for httpx.get against the YouTube API; records calls."""
+    def __init__(self, videos):
+        self.videos = videos   # list of dicts: id, secs, embeddable, age, title
+        self.calls = []
+
+    def __call__(self, url, params=None, timeout=None):
+        import httpx as _h
+        self.calls.append(url.rsplit("/", 1)[-1])
+        if url.endswith("/search"):
+            body = {"items": [{"id": {"videoId": v["id"]}} for v in self.videos]}
+        else:
+            ids = params["id"].split(",")
+            body = {"items": [{
+                "id": v["id"],
+                "snippet": {"title": v.get("title", f"Video {v['id']}"), "channelTitle": "Chan", "liveBroadcastContent": "none"},
+                "contentDetails": {"duration": f"PT{v['secs']}S",
+                                   **({"contentRating": {"ytRating": "ytAgeRestricted"}} if v.get("age") else {})},
+                "status": {"embeddable": v.get("embeddable", True), "privacyStatus": "public"},
+            } for v in self.videos if v["id"] in ids]}
+        return _h.Response(200, json=body, request=_h.Request("GET", url))
+
+
+def _reels_env(monkeypatch, videos, theme_unique="t"):
+    from app import reels
+    monkeypatch.setenv("YOUTUBE_API_KEY", "fake-key")
+    fake = _FakeYT(videos)
+    monkeypatch.setattr(reels.httpx, "get", fake)
+    monkeypatch.setattr(reels, "REFILL_COOLDOWN", 0)
+    return reels, fake
+
+
+def test_reels_not_configured_is_graceful(monkeypatch):
+    from app.ui_strings import UI
+    monkeypatch.delenv("YOUTUBE_API_KEY", raising=False)
+    c = make_client("reels_nokey", "pirate")
+    page = c.get("/reels").text
+    assert UI["pirate"]["reels_unavailable"].split(".")[0] in page and "reels.js" not in page
+    assert c.get("/reels/more").json() == {"html": "", "count": 0, "configured": False}
+    assert TestClient(app).get("/healthz").json()["reels_configured"] is False
+
+
+def test_reels_refill_filters_and_counts_quota(monkeypatch):
+    from sqlmodel import Session, select
+    from app.db import ReelVideo, engine
+    vids = [{"id": "okShort01", "secs": 45}, {"id": "tooLong01", "secs": 300},
+            {"id": "noEmbed01", "secs": 30, "embeddable": False}, {"id": "ageRestr1", "secs": 20, "age": True}]
+    reels, fake = _reels_env(monkeypatch, vids)
+    with Session(engine) as s:
+        before = reels.units_used(s)
+        assert reels.refill(s, "caveman") == 1
+        assert reels.units_used(s) - before == reels.SEARCH_COST + reels.VIDEOS_COST
+        ids = set(s.exec(select(ReelVideo.video_id).where(ReelVideo.theme == "caveman")).all())
+    assert "okShort01" in ids and not ids & {"tooLong01", "noEmbed01", "ageRestr1"}
+    assert fake.calls == ["search", "videos"]
+
+
+def test_reels_budget_guard_and_cooldown(monkeypatch):
+    from sqlmodel import Session
+    from app.db import ApiUsage, engine
+    reels, fake = _reels_env(monkeypatch, [{"id": "budget001", "secs": 30}])
+    with Session(engine) as s:
+        row = s.get(ApiUsage, reels._quota_key()) or ApiUsage(key=reels._quota_key(), units=0)
+        saved = row.units
+        row.units = reels.DAILY_BUDGET - 50          # nearly out of quota
+        s.add(row); s.commit()
+        assert reels.refill(s, "victorian") == 0 and fake.calls == []    # guard: no API call at all
+        row = s.get(ApiUsage, reels._quota_key()); row.units = saved; s.add(row); s.commit()
+        monkeypatch.setattr(reels, "REFILL_COOLDOWN", 3600)
+        reels.refill(s, "victorian")
+        n = len(fake.calls)
+        assert reels.refill(s, "victorian") == 0 and len(fake.calls) == n  # cooldown: no second search
+
+
+def test_reels_feed_serves_unseen_with_captions_and_report(monkeypatch):
+    from app.ui_strings import UI
+    vids = [{"id": f"rc{i:07d}", "secs": 30, "title": f"cute couple clip {i}"} for i in range(12)]
+    reels, fake = _reels_env(monkeypatch, vids)
+    c = make_client("reels_viewer", "romcom")
+    page = c.get("/reels").text
+    assert "reels.js" in page and UI["romcom"]["act_reels"] in page and 'class="act on"' in page
+    first = c.get("/reels/more").json()
+    import re
+    got = re.findall(r'data-vid="([^"]+)"', first["html"])
+    assert first["configured"] and len(got) == reels.BATCH and len(set(got)) == len(got)
+    assert "[Rom-Com] cute couple clip" in first["html"]                  # in-world caption (stub LLM)
+    assert "youtube.com/shorts/" in first["html"]                         # attribution link
+    second = c.get("/reels/more", params={"seen": ",".join(got)}).json()
+    got2 = re.findall(r'data-vid="([^"]+)"', second["html"])
+    assert got2 and not set(got2) & set(got)                              # nothing seen is repeated
+    rid = re.search(r'data-id="(\d+)"', first["html"]).group(1)
+    assert TestClient(app).post(f"/reels/{rid}/report").status_code == 401   # login required
+    assert c.post(f"/reels/{rid}/report").json() == {"ok": True}
+    after = c.get("/reels/more", params={"seen": ""}).json()["html"]
+    hidden_vid = re.search(rf'data-vid="([^"]+)" data-id="{rid}"', first["html"]).group(1)
+    assert f'data-vid="{hidden_vid}"' not in after                         # reported video gone
+
+
+def test_activities_panel_everywhere():
+    c = make_client("panel_user", "fantasy")
+    from app.ui_strings import UI
+    feed = c.get("/").text
+    assert 'class="activities"' in feed and 'href="/reels"' in feed and UI["fantasy"]["act_reels"] in feed
+    assert 'class="act on" href="/"' in feed

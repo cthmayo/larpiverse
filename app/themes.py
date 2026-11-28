@@ -2,11 +2,12 @@
 
 `style` is fed to the LLM as the style guide for that world.
 `fonts` is the Google Fonts css2 query for that world's look (see app/static/skins.css).
-Themed UI words live in app/ui_strings.py.
+Themed UI words live in app/ui_strings.py. `reel_queries` are YouTube search terms for that world's Reels.
 """
 
 THEMES: dict[str, dict[str, str]] = {
     "scifi": {
+        "reel_queries": ['retro sci-fi', 'space station tour', 'cyberpunk city', 'spaceship cockpit', 'astronaut life in space', 'sci-fi short film', 'robot dance'],
         "inbox_icon": "📡",
         "fonts": "family=VT323&family=Share+Tech+Mono",
         "name": "Sci-Fi",
@@ -19,6 +20,7 @@ THEMES: dict[str, dict[str, str]] = {
         ),
     },
     "pirate": {
+        "reel_queries": ['sea shanty', 'pirate shanty', 'tall ship sailing storm', 'pirate cosplay', 'ship in rough seas', 'treasure hunt', 'pirate ship tour'],
         "inbox_icon": "🦜",
         "fonts": "family=Pirata+One&family=Kalam:wght@400;700",
         "name": "Pirate",
@@ -31,6 +33,7 @@ THEMES: dict[str, dict[str, str]] = {
         ),
     },
     "victorian": {
+        "reel_queries": ['victorian era', 'steampunk', 'victorian ballroom dance', 'victorian history', 'victorian costume', 'gaslight london history', 'regency era dance'],
         "inbox_icon": "✉️",
         "fonts": "family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&family=EB+Garamond:ital,wght@0,400;0,600;1,400",
         "name": "Victorian",
@@ -43,6 +46,7 @@ THEMES: dict[str, dict[str, str]] = {
         ),
     },
     "fantasy": {
+        "reel_queries": ['medieval fantasy', 'dragon animation', 'elf cosplay', 'castle tour', 'medieval music', 'sword fighting', 'fantasy armor'],
         "inbox_icon": "🐦‍⬛",
         "fonts": "family=Cinzel+Decorative:wght@700&family=Cinzel:wght@500;700&family=EB+Garamond:ital,wght@0,400;0,600;1,400",
         "name": "High Fantasy",
@@ -55,6 +59,7 @@ THEMES: dict[str, dict[str, str]] = {
         ),
     },
     "caveman": {
+        "reel_queries": ['stone age', 'primitive skills', 'primitive technology', 'mammoth', 'flintknapping', 'cave paintings', 'making fire primitive'],
         "inbox_icon": "🥁",
         "fonts": "family=Rubik+Dirt&family=Rubik:wght@500;700",
         "name": "Caveman",
@@ -67,6 +72,7 @@ THEMES: dict[str, dict[str, str]] = {
         ),
     },
     "romcom": {
+        "reel_queries": ['romantic comedy scene', 'cute couple', 'meet cute', 'surprise proposal', 'rom com', 'first date funny', 'wholesome couple'],
         "inbox_icon": "💌",
         "fonts": "family=Pacifico&family=Nunito:wght@400;600;800",
         "name": "Rom-Com",

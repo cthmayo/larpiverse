@@ -61,6 +61,12 @@ tests/           pytest; stub LLM (no key) + monkeypatched failures
 - **Limits:** 1000 characters per message, **8 messages a minute per user** (429 with a themed `slow_down` message), so one person can't drain the shared free LLM quota.
 - Routes that return JSON from an HTML route must return `JSONResponse(...)`, not a dict.
 
+## Activities panel & Reels
+- `base.html` has a left **Activities** panel (sticky column at ≥1100px, chip row below that, hidden on full-height chat/reels pages, which are reachable from ☰). Entries: Feed, Reels, Messages, plus a "coming soon" slot for future games. Names are per world (`act_*` UI keys).
+- **Reels** (`app/reels.py`, `/reels`, `/reels/more`, `/reels/{id}/report`): YouTube Shorts per world. Only YouTube is viable (TikTok search is researcher-only; Instagram hashtag search needs Meta App Review and excludes Reels until Feb 2027). Search costs 100 of YouTube's 10k daily units, so videos live in a **shared per-world pool** (`ReelVideo`). It's topped up with one `search.list` (from `THEMES[...]["reel_queries"]` + `#shorts`, `safeSearch=strict`, embeddable) plus one `videos.list` (keeps ≤90s, public, embeddable, not age-restricted, not blocked in GB). Refills happen when the pool is thin or stale, with a **2-min cooldown per world** and a **daily budget guard of 8,000 units** (`ApiUsage`). Captions are one batched LLM call per batch, cached on the row.
+- `static/reels.js`: snap-scroll feed, **only the visible slide has a live YouTube player** (thumbnails otherwise), autoplay muted plus a sound toggle (postMessage `mute`/`unMute`), loads more 3 from the end, ↑/↓ keys, report button. It listens for the player's `onError` and auto-skips videos that became unavailable. Seen ids live in sessionStorage.
+- Needs `YOUTUBE_API_KEY`. Without it `/reels` shows a themed "not set up" card and `/healthz` reports `reels_configured: false`. Tests mock `httpx.get` in `app.reels`, so never hit the real API in tests.
+
 ## Routes
 `/register` `/login` `/logout` `/settings` (theme switch + bio form → `POST /settings/bio`), `/u/{name}` (profile), `/messages` (inbox), `/messages/{id}` (thread; `/poll`, `?before=` for older), `/messages/with/{name}`, `/messages/unread`, `/` (feed, `?sort=hot|new|top`), `/submit`, `/p/{id}`, `/p/{id}/comment` (form field `parent_id` for replies), `/p/{id}/retry`, `/c/{id}/retry`, `GET /healthz` (DB kind and model chain, no secrets), `POST /vote` (JSON `{type: post|comment, id, value: 1|-1}`; repeating the same vote clears it).
 

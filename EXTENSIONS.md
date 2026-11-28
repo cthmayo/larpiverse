@@ -16,6 +16,11 @@ These are on top of the basic version (text posts, login, comments, votes, theme
 - [x] **💘 Rom-Com world** added 2026-11-28 (sixth world: flirty, cheesy, PG).
 - [ ] **More preset themes** (not custom ones): e.g. Noir detective, Wild West, Cyberpunk, Ancient Rome, Shakespearean, Superhero, Post-apocalyptic. Each one needs a `THEMES` entry, a `UI` word list and a `skins.css` skin (see CLAUDE.md "Adding a world"). Old posts need their missing themes filled in (see the backfill item below).
 
+## Activities panel (left sidebar)
+- [x] **Reels**: endless world-themed YouTube Shorts with in-world captions (needs `YOUTUBE_API_KEY`).
+- [ ] Reels: a hand-curated 'always include' list per world, likes, and 'more like this'.
+- [ ] Games ideas: a daily in-world riddle/quiz (LLM-generated per world), a 'translate this' guessing game (guess the original sentence from its pirate/caveman version), world-vs-world leaderboards, a collaborative story where each post continues the last.
+
 ## Other ideas
 - [x] Self-healing translations: posts, comments and bios fill in the viewer's missing world when viewed (`app/lazy.py`).
 - [ ] Heal feed titles too: one batched call for the visible posts missing the viewer's world (they currently show the original until opened once).
