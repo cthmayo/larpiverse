@@ -46,7 +46,7 @@ THEMES: dict[str, dict[str, str]] = {
         ),
     },
     "fantasy": {
-        "reel_queries": ['medieval fantasy', 'dragon animation', 'elf cosplay', 'castle tour', 'medieval music', 'sword fighting', 'fantasy armor'],
+        "reel_queries": ['medieval fantasy', 'dragon animation', 'renaissance faire', 'castle tour', 'medieval music', 'sword fighting', 'knight in armour'],
         "inbox_icon": "🐦‍⬛",
         "fonts": "family=Cinzel+Decorative:wght@700&family=Cinzel:wght@500;700&family=EB+Garamond:ital,wght@0,400;0,600;1,400",
         "name": "High Fantasy",

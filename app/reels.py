@@ -79,6 +79,15 @@ def parse_duration(iso: str) -> int:
     return d * 86400 + h * 3600 + mi * 60 + s
 
 
+def mostly_latin(title: str) -> bool:
+    """Captions are written from the title, and the audience is English-speaking: skip titles that
+    are mostly non-Latin script (relevanceLanguage only *biases* YouTube's results)."""
+    letters = [c for c in title if c.isalpha()]
+    if not letters:
+        return True
+    return sum(c.isascii() or "À" <= c <= "ɏ" for c in letters) / len(letters) >= 0.7
+
+
 def playable_count(session: Session, theme: str) -> int:
     return session.exec(select(func.count(ReelVideo.id)).where(ReelVideo.theme == theme, ReelVideo.hidden == False)).one()  # noqa: E712
 
@@ -118,7 +127,7 @@ def refill(session: Session, theme: str) -> int:
         r = httpx.get(f"{YT}/search", timeout=TIMEOUT, params={
             "part": "snippet", "q": f"{query} #shorts", "type": "video", "videoDuration": "short",
             "videoEmbeddable": "true", "safeSearch": "strict", "maxResults": 50, "order": order,
-            "relevanceLanguage": "en", "key": key,
+            "relevanceLanguage": "en", "regionCode": "GB", "key": key,
         })
         r.raise_for_status()
         known = set(session.exec(select(ReelVideo.video_id).where(ReelVideo.theme == theme)).all())
@@ -141,7 +150,7 @@ def refill(session: Session, theme: str) -> int:
         blocked = details.get("regionRestriction", {}).get("blocked", [])
         if (not status.get("embeddable") or status.get("privacyStatus") != "public" or secs > MAX_SECONDS
                 or details.get("contentRating", {}).get("ytRating") == "ytAgeRestricted" or "GB" in blocked
-                or snip.get("liveBroadcastContent", "none") != "none"):
+                or snip.get("liveBroadcastContent", "none") != "none" or not mostly_latin(snip.get("title", ""))):
             continue
         session.add(ReelVideo(video_id=v["id"], theme=theme, title=snip.get("title", "")[:300],
                               channel=snip.get("channelTitle", "")[:120], duration_s=secs, query=query))

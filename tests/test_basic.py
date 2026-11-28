@@ -840,3 +840,18 @@ def test_activities_panel_everywhere():
     feed = c.get("/").text
     assert 'class="activities"' in feed and 'href="/reels"' in feed and UI["fantasy"]["act_reels"] in feed
     assert 'class="act on" href="/"' in feed
+
+
+def test_reels_skip_mostly_non_latin_titles(monkeypatch):
+    from sqlmodel import Session, select
+    from app.db import ReelVideo, engine
+    from app import reels
+    assert reels.mostly_latin("Café crème brûlée in Zürich 😍 #shorts")
+    assert not reels.mostly_latin("Astronaut Space से धरती पर लौटने के बाद चल क्यों नही पाते")
+    vids = [{"id": "latinOk01", "secs": 30, "title": "How astronauts sleep in space"},
+            {"id": "hindiNo01", "secs": 30, "title": "अंतरिक्ष में एस्ट्रोनॉट की जिंदगी कैसी होती है"}]
+    reels_mod, _ = _reels_env(monkeypatch, vids)
+    with Session(engine) as s:
+        reels_mod.refill(s, "scifi")
+        ids = set(s.exec(select(ReelVideo.video_id).where(ReelVideo.theme == "scifi")).all())
+    assert "latinOk01" in ids and "hindiNo01" not in ids
