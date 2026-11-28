@@ -8,10 +8,10 @@
     {{ votebox("comment", c, user, ui_text) }}
     <div class="comment-main">
       <div class="meta"><span class="nw">{{ user_link(c.author) }}</span> · <span class="nw">{{ c.created_at.strftime("%d %b %H:%M") }}</span></div>
-      <div class="text">{{ c.body }}</div>
+      <div class="text">{{ c.body|linkify }}</div>
       {{ status_note(c, user, "/c/" ~ c.id ~ "/retry", ui) }}
       {% if user and user.id == c.author.id and c.translated %}
-        <details class="original"><summary>{{ ui('show_original') }}</summary><div class="text">{{ c.original_body }}</div></details>
+        <details class="original"><summary>{{ ui('show_original') }}</summary><div class="text">{{ c.original_body|linkify }}</div></details>
       {% endif %}
       {% if user %}
         <details class="reply">
@@ -38,13 +38,20 @@
     <div class="post-main">
       <h1>{{ post.title }}</h1>
       <div class="meta"><span class="nw">{{ ui('by') }} {{ user_link(post.author) }}</span> · <span class="nw">{{ post.created_at.strftime("%d %b %Y %H:%M") }}</span></div>
-      {% if post.body %}<div class="text post-body">{{ post.body }}</div>{% endif %}
+      {% if post.url %}
+        <a class="link-box" href="{{ post.url }}" target="_blank" rel="noopener noreferrer nofollow ugc">
+          <span class="link-box-label">{{ ui('open_link') }} ↗</span>
+          <span class="link-box-domain">{{ post.domain }}</span>
+          <span class="link-box-url">{{ post.url }}</span>
+        </a>
+      {% endif %}
+      {% if post.body %}<div class="text post-body">{{ post.body|linkify }}</div>{% endif %}
       {{ status_note(post, user, "/p/" ~ post.id ~ "/retry", ui) }}
       {% if user and user.id == post.author.id and post.translated %}
         <details class="original">
           <summary>{{ ui('show_original_author') }}</summary>
           <h3>{{ post.original_title }}</h3>
-          {% if post.original_body %}<div class="text">{{ post.original_body }}</div>{% endif %}
+          {% if post.original_body %}<div class="text">{{ post.original_body|linkify }}</div>{% endif %}
         </details>
       {% endif %}
     </div>

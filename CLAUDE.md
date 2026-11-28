@@ -47,6 +47,11 @@ tests/           pytest; stub LLM (no key) + monkeypatched failures
 - `/u/{username}` (case-insensitive) shows the bio in the viewer's world, home world, join date, stats (posts, comments, reputation = sum of votes on their posts and comments) and their 10 newest posts via the shared `post_row` macro. The owner gets Edit, Show original and Retry (`POST /u/{name}/retry`). Usernames everywhere link to `/u/…` (`user_link` macro).
 - 404s: browsers (Accept: text/html) get a themed `404.html`; API/JSON callers keep FastAPI's JSON.
 
+## Links
+- **Link posts:** `/submit` takes an optional `link`. `links.normalize_url` accepts only http(s), adds `https://` to bare domains, and rejects `javascript:`/`data:`/`mailto:` and anything with spaces or no dotted host. The URL is stored in `PostLink` (post_id PK, url), a new table for the same no-migration reason as profiles. Feed titles of link posts open the URL in a new tab with `↗ domain`, and the post page shows a themed link box.
+- **URLs in text** (post bodies, comments, bios) are rendered with the `|linkify` Jinja filter: it escapes everything, then wraps http(s) URLs in `<a class="ext-link" target="_blank" rel="noopener noreferrer nofollow ugc">`. Never use `|safe` on user/LLM text, use `|linkify`.
+- **The LLM never sees URLs.** `links.protect` swaps them for `⟦URLn⟧` tokens before rewriting (the system prompt says to copy tokens verbatim). `links.restore` puts them back, and `with_missing_appended` re-adds any link the model dropped. This stops worlds from "theming" a URL into a broken one.
+
 ## Routes
 `/register` `/login` `/logout` `/settings` (theme switch + bio form → `POST /settings/bio`), `/u/{name}` (profile), `/` (feed, `?sort=hot|new|top`), `/submit`, `/p/{id}`, `/p/{id}/comment` (form field `parent_id` for replies), `/p/{id}/retry`, `/c/{id}/retry`, `GET /healthz` (DB kind and model chain, no secrets), `POST /vote` (JSON `{type: post|comment, id, value: 1|-1}`; repeating the same vote clears it).
 

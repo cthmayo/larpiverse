@@ -7,6 +7,8 @@
   {% if error %}<p class="error">{{ error }}</p>{% endif %}
   <form method="post" action="/submit" class="stack translating-form" data-translating="{{ ui_text('translating') }}">
     <label>{{ ui('title_label') }} <input name="title" maxlength="300" required value="{{ title or '' }}"></label>
+    <label>{{ ui('link_label') }} <input name="link" type="url" inputmode="url" maxlength="2000" placeholder="https://…" value="{{ link or '' }}"></label>
+    <p class="meta form-hint">{{ ui('link_hint') }}</p>
     <label>{{ ui('body_label') }} <textarea name="body" rows="8" maxlength="5000">{{ body or '' }}</textarea></label>
     <button class="btn">{{ ui('post_button') }}</button>
   </form>

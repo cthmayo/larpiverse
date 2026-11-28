@@ -14,6 +14,7 @@ import logging
 import os
 from typing import Callable, TypeVar
 
+from . import links
 from .themes import THEMES
 
 log = logging.getLogger("larpiverse.llm")
@@ -35,6 +36,7 @@ Rules:
 - Be consistent: if context (an earlier post or comment) already establishes in-world names \
 or terms for that theme, reuse exactly those.
 - Never mention that the text was translated, and never break character.
+- Tokens like ⟦URL1⟧ are web links: copy each one exactly, unchanged, into every version.
 - Output ONLY a JSON object, with exactly the requested keys."""
 
 T = TypeVar("T")
@@ -131,6 +133,7 @@ def translate_post(title: str, body: str, themes: list[str] | None = None) -> di
     if not _llm_enabled():
         return {t: {"title": f"[{THEMES[t]['name']}] {title}", "body": body} for t in themes}
 
+    (title, body), urls = links.protect(title, body)  # the model never sees (or themes) real URLs
     prompt = (
         "Rewrite this forum post into each of these themes:\n"
         f"{_theme_block(themes)}\n\n"
@@ -145,7 +148,9 @@ def translate_post(title: str, body: str, themes: list[str] | None = None) -> di
             item = data.get(t)
             if not isinstance(item, dict) or not isinstance(item.get("title"), str) or not item["title"].strip():
                 raise TranslationError(f"output missing theme {t!r}")
-            out[t] = {"title": item["title"].strip(), "body": str(item.get("body") or "").strip()}
+            t_title = links.restore(item["title"].strip(), urls)
+            t_body = links.restore(str(item.get("body") or "").strip(), urls)
+            out[t] = {"title": t_title, "body": links.with_missing_appended(t_body, urls, t_title)}
         return out
 
     return _with_fallback(prompt, parse)
@@ -165,6 +170,7 @@ def translate_comment(
     if not _llm_enabled():
         return {t: f"[{THEMES[t]['name']}] {body}" for t in themes}
 
+    (body,), urls = links.protect(body)
     ctx_lines = []
     for t in themes:
         c = context.get(t, {})
@@ -185,7 +191,7 @@ def translate_comment(
         'Respond with JSON: {"<theme_key>": "<rewritten comment>", ...} '
         f"with keys exactly {themes}."
     )
-    return _with_fallback(prompt, _string_per_theme(themes))
+    return _with_fallback(prompt, _string_per_theme(themes, urls))
 
 
 def translate_bio(bio: str, themes: list[str] | None = None) -> dict[str, str]:
@@ -194,6 +200,7 @@ def translate_bio(bio: str, themes: list[str] | None = None) -> dict[str, str]:
     if not _llm_enabled():
         return {t: f"[{THEMES[t]['name']}] {bio}" for t in themes}
 
+    (bio,), urls = links.protect(bio)
     prompt = (
         "Rewrite this user's profile biography into each of these themes:\n"
         f"{_theme_block(themes)}\n\n"
@@ -205,11 +212,11 @@ def translate_bio(bio: str, themes: list[str] | None = None) -> dict[str, str]:
         'Respond with JSON: {"<theme_key>": "<rewritten bio>", ...} '
         f"with keys exactly {themes}."
     )
-    return _with_fallback(prompt, _string_per_theme(themes))
+    return _with_fallback(prompt, _string_per_theme(themes, urls))
 
 
-def _string_per_theme(themes: list[str]) -> Callable[[dict], dict[str, str]]:
-    """Parser for responses shaped {"<theme>": "<text>", ...}."""
+def _string_per_theme(themes: list[str], urls: list[str] | None = None) -> Callable[[dict], dict[str, str]]:
+    """Parser for responses shaped {"<theme>": "<text>", ...}; puts protected URLs back."""
 
     def parse(data: dict) -> dict[str, str]:
         out = {}
@@ -219,7 +226,8 @@ def _string_per_theme(themes: list[str]) -> Callable[[dict], dict[str, str]]:
                 val = val.get("body") or val.get("bio")
             if not isinstance(val, str) or not val.strip():
                 raise TranslationError(f"output missing theme {t!r}")
-            out[t] = val.strip()
+            text = links.restore(val.strip(), urls or [])
+            out[t] = links.with_missing_appended(text, urls or [])
         return out
 
     return parse

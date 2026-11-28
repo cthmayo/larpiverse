@@ -31,7 +31,12 @@
   <li class="card post-row">
     {{ votebox("post", p, user, ui_text) }}
     <div class="post-main">
-      <a class="post-title" href="/p/{{ p.id }}">{{ p.title }}</a>
+      {% if p.url %}
+        <a class="post-title" href="{{ p.url }}" target="_blank" rel="noopener noreferrer nofollow ugc">{{ p.title }}</a>
+        <a class="post-domain" href="{{ p.url }}" target="_blank" rel="noopener noreferrer nofollow ugc">↗ {{ p.domain }}</a>
+      {% else %}
+        <a class="post-title" href="/p/{{ p.id }}">{{ p.title }}</a>
+      {% endif %}
       <div class="meta"><span class="nw">{{ ui('by') }} {{ user_link(p.author) }}</span> · <span class="nw">{{ p.created_at.strftime("%d %b %H:%M") }}</span> · <a href="/p/{{ p.id }}">{{ ui_count(p.comments) }}</a></div>
     </div>
   </li>

@@ -58,6 +58,13 @@ class PostTranslation(SQLModel, table=True):
     body: str = ""
 
 
+class PostLink(SQLModel, table=True):
+    """The URL of a link post (Reddit-style). A separate table so it deploys via create_all
+    without migrating the existing post table. URLs are never sent to the LLM."""
+    post_id: int = Field(foreign_key="post.id", primary_key=True)
+    url: str = Field(max_length=2000)
+
+
 class Comment(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     post_id: int = Field(foreign_key="post.id", index=True)

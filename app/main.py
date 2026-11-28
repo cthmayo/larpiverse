@@ -20,7 +20,7 @@ from sqlalchemy import func  # noqa: E402
 from sqlmodel import Session, select  # noqa: E402
 from starlette.middleware.sessions import SessionMiddleware  # noqa: E402
 
-from . import auth, llm  # noqa: E402
+from . import auth, links, llm  # noqa: E402
 from .db import (  # noqa: E402
     DB_IS_EPHEMERAL,
     DB_KIND,
@@ -29,6 +29,7 @@ from .db import (  # noqa: E402
     Post,
     PostTranslation,
     User,
+    PostLink,
     Profile,
     ProfileTranslation,
     Vote,
@@ -52,6 +53,7 @@ app.add_middleware(
 )
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 templates = Jinja2Templates(directory=BASE_DIR / "templates")
+templates.env.filters["linkify"] = links.linkify  # URLs in user text -> safe external links
 
 # Cache-buster for CSS/JS links: changes on every Vercel deploy, so phones don't keep stale styles.
 ASSET_VERSION = (os.getenv("VERCEL_GIT_COMMIT_SHA") or "dev")[:8]
@@ -200,8 +202,11 @@ def run_comment_translation(session: Session, comment: Comment) -> None:
     session.commit()
 
 
-def post_view(post: Post, tr: PostTranslation | None, author: User, score: int, my_vote: int) -> dict:
+def post_view(post: Post, tr: PostTranslation | None, author: User, score: int, my_vote: int,
+              url: str | None = None) -> dict:
     return {
+        "url": url,
+        "domain": links.domain(url) if url else None,
         "id": post.id,
         "title": tr.title if tr else post.original_title,
         "body": tr.body if tr else post.original_body,
@@ -417,7 +422,9 @@ def build_post_views(session: Session, user: User | None, theme: str, posts: lis
             select(Comment.post_id, func.count(Comment.id)).where(Comment.post_id.in_(ids)).group_by(Comment.post_id)
         ).all()
     )
-    views = [post_view(p, trs.get(p.id), authors[p.author_id], scores.get(p.id, 0), mine.get(p.id, 0)) for p in posts]
+    urls = {r.post_id: r.url for r in session.exec(select(PostLink).where(PostLink.post_id.in_(ids)))}
+    views = [post_view(p, trs.get(p.id), authors[p.author_id], scores.get(p.id, 0), mine.get(p.id, 0), urls.get(p.id))
+             for p in posts]
     for v in views:
         v["comments"] = comment_counts.get(v["id"], 0)
     return views
@@ -448,20 +455,28 @@ def submit(
     request: Request,
     title: str = Form(...),
     body: str = Form(""),
+    link: str = Form(""),
     session: Session = Depends(get_session),
 ):
     user = auth.current_user(request, session)
     if user is None:
         return redirect("/login")
-    title, body = title.strip(), body.strip()
+    title, body, link = title.strip(), body.strip(), link.strip()
+    url = links.normalize_url(link) if link else None
+    error = None
     if not title or len(title) > MAX_TITLE or len(body) > MAX_BODY:
-        return render(request, "submit.html", session, status_code=400,
-                      error=f"Title required (max {MAX_TITLE} chars); body max {MAX_BODY} chars.",
-                      title=title, body=body)
+        error = f"Title required (max {MAX_TITLE} chars); body max {MAX_BODY} chars."
+    elif link and not url:
+        error = "That link doesn't look like a web address (it must be an http:// or https:// link)."
+    if error:
+        return render(request, "submit.html", session, status_code=400, error=error, title=title, body=body, link=link)
     post = Post(author_id=user.id, original_title=title, original_body=body)
     session.add(post)
     session.commit()
     session.refresh(post)
+    if url:
+        session.add(PostLink(post_id=post.id, url=url))
+        session.commit()
     # Synchronous on purpose: serverless (Vercel) may freeze after the response is sent.
     run_post_translation(session, post)
     return redirect(f"/p/{post.id}")
@@ -477,9 +492,11 @@ def view_post(post_id: int, request: Request, session: Session = Depends(get_ses
     tr = session.exec(
         select(PostTranslation).where(PostTranslation.post_id == post.id, PostTranslation.theme == theme)
     ).first()
+    plink = session.get(PostLink, post.id)
     pv = post_view(post, tr, session.get(User, post.author_id),
                    score_map(session, "post", [post.id]).get(post.id, 0),
-                   my_votes(session, user, "post", [post.id]).get(post.id, 0))
+                   my_votes(session, user, "post", [post.id]).get(post.id, 0),
+                   plink.url if plink else None)
 
     comments = session.exec(select(Comment).where(Comment.post_id == post.id).order_by(Comment.created_at)).all()
     cids = [c.id for c in comments]

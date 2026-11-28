@@ -68,6 +68,9 @@ UI_EN: dict[str, str] = {
     "not_found": 'Not found',
     "not_found_hint": "That page doesn't exist.",
     "back_home": 'Back to the feed',
+    "link_label": 'Link (optional)',
+    "link_hint": 'Sharing something? Paste its address. The link itself is never changed, only your words are.',
+    "open_link": 'Open link',
 }
 
 UI: dict[str, dict[str, str]] = {
@@ -133,6 +136,9 @@ UI: dict[str, dict[str, str]] = {
         "not_found": 'ERROR 404: SIGNAL LOST',
         "not_found_hint": 'No such coordinates exist in this sector.',
         "back_home": 'RETURN TO BRIDGE',
+        "link_label": 'HYPERLINK (OPTIONAL)',
+        "link_hint": 'Paste a network address. The translator relays it unaltered.',
+        "open_link": 'OPEN HYPERLINK',
     },
     "pirate": {
         "hot": "Hottest Plunder",
@@ -196,6 +202,9 @@ UI: dict[str, dict[str, str]] = {
         "not_found": 'Lost at sea',
         "not_found_hint": "There be nothin' on these waters but fog.",
         "back_home": 'Back to port',
+        "link_label": 'Treasure map (a link, if ye have one)',
+        "link_hint": 'Paste the address. The map stays true, only yer words get the pirate treatment.',
+        "open_link": 'Follow the map',
     },
     "victorian": {
         "hot": "Most Talked Of",
@@ -259,6 +268,9 @@ UI: dict[str, dict[str, str]] = {
         "not_found": 'Most irregular',
         "not_found_hint": 'There appears to be no such address.',
         "back_home": 'Return to the drawing room',
+        "link_label": 'Enclosure (a link, if any)',
+        "link_hint": 'Kindly paste the address. It shall be delivered exactly as written.',
+        "open_link": 'Peruse the enclosure',
     },
     "fantasy": {
         "hot": "Most Storied",
@@ -322,6 +334,9 @@ UI: dict[str, dict[str, str]] = {
         "not_found": 'Lost in the wilds',
         "not_found_hint": 'No path leads here, traveller.',
         "back_home": 'Return to the great hall',
+        "link_label": 'Portal (a link, if thou hast one)',
+        "link_hint": 'Paste the address. The portal opens true, only thy words are transformed.',
+        "open_link": 'Step through the portal',
     },
     "caveman": {
         "hot": "Hot Like Fire",
@@ -385,6 +400,9 @@ UI: dict[str, dict[str, str]] = {
         "not_found": 'Cave empty',
         "not_found_hint": 'Nothing here. Only dark.',
         "back_home": 'Go back fire',
+        "link_label": 'Point at thing (link)',
+        "link_hint": 'Put thing address here. Magic no change it.',
+        "open_link": 'Go see thing',
     },
 }
 

@@ -300,3 +300,74 @@ def _comment_id(body):
     from app.db import Comment, engine
     with Session(engine) as s:
         return s.exec(select(Comment.id).where(Comment.original_body == body)).one()
+
+
+# ---------------------------------------------------------------- links
+
+def test_normalize_url_accepts_web_links_and_rejects_others():
+    from app.links import normalize_url
+    assert normalize_url("https://example.com/a?b=1#c") == "https://example.com/a?b=1#c"
+    assert normalize_url("  http://example.com ") == "http://example.com"
+    assert normalize_url("example.com/page") == "https://example.com/page"
+    assert normalize_url("localhost:8000/x") is None          # no dot in host
+    for bad in ("javascript:alert(1)", "JavaScript:alert(1)", "data:text/html,hi", "mailto:a@b.com",
+                "ftp://example.com", "https://", "not a url", "https://exa mple.com", "https://x." + "a" * 2000):
+        assert normalize_url(bad) is None, bad
+
+
+def test_linkify_escapes_and_links_safely():
+    from app.links import linkify
+    html = str(linkify('See https://example.com/a_(b). <script>alert(1)</script> & "quotes"'))
+    assert '<a class="ext-link" href="https://example.com/a_(b)"' in html   # balanced paren kept
+    assert '</a>.' in html                                                  # trailing full stop not in link
+    assert "<script>" not in html and "&lt;script&gt;" in html
+    assert 'rel="noopener noreferrer nofollow ugc"' in html and 'target="_blank"' in html
+    assert 'href="javascript' not in str(linkify("javascript:alert(1)"))
+    evil = str(linkify('https://example.com/"onmouseover="alert(1)'))
+    assert 'onmouseover="' not in evil  # quote ends the URL; the rest is escaped text
+
+
+def test_urls_are_hidden_from_the_llm_and_restored(monkeypatch):
+    monkeypatch.setenv("LLM_API_KEY", "fake")
+    monkeypatch.setenv("LLM_FALLBACK_MODELS", "")
+    seen = {}
+
+    def fake_call(prompt, model):
+        seen["prompt"] = prompt
+        out = {}
+        for t in THEMES:  # model keeps token 1 but "forgets" token 2 in some themes
+            body = "Look at ⟦URL1⟧ arr" + (" and ⟦URL2⟧" if t != "pirate" else "")
+            out[t] = {"title": f"{t}: see ⟦URL1⟧", "body": body}
+        return out
+
+    monkeypatch.setattr(llm, "_call_json", fake_call)
+    out = llm.translate_post("Check https://github.com/x/y", "Also https://example.org/z, thanks")
+    assert "github.com" not in seen["prompt"] and "example.org" not in seen["prompt"]
+    assert "⟦URL1⟧" in seen["prompt"] and "⟦URL2⟧" in seen["prompt"]
+    assert out["scifi"]["title"] == "scifi: see https://github.com/x/y"
+    assert "https://example.org/z" in out["scifi"]["body"]
+    assert out["pirate"]["body"].endswith("https://example.org/z")  # dropped link re-appended, never lost
+
+
+def test_link_post_flow():
+    c = make_client("linker", "pirate")
+    r = c.post("/submit", data={"title": "Cool repo", "link": "github.com/cthmayo/larpiverse", "body": "Thoughts?"},
+               follow_redirects=False)
+    assert r.status_code == 303
+    feed = c.get("/").text
+    assert 'href="https://github.com/cthmayo/larpiverse" target="_blank" rel="noopener noreferrer nofollow ugc"' in feed
+    assert "↗ github.com" in feed
+    page = c.get(r.headers["location"]).text
+    assert 'class="link-box"' in page and "https://github.com/cthmayo/larpiverse" in page
+
+    for bad in ("javascript:alert(1)", "not a link at all"):
+        r = c.post("/submit", data={"title": "Bad", "link": bad})
+        assert r.status_code == 400 and "web address" in r.text
+
+
+def test_urls_in_comments_are_clickable_and_escaped():
+    c = make_client("commenter_link", "fantasy")
+    url = c.post("/submit", data={"title": "Text post"}, follow_redirects=False).headers["location"]
+    c.post(f"{url}/comment", data={"body": "Source: https://example.com/doc <b>bold</b>"})
+    page = c.get(url).text
+    assert 'href="https://example.com/doc"' in page and "&lt;b&gt;bold&lt;/b&gt;" in page

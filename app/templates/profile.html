@@ -12,10 +12,10 @@
 
   <div class="profile-bio">
     {% if bio %}
-      <div class="text">{{ bio.text }}</div>
+      <div class="text">{{ bio.text|linkify }}</div>
       {{ status_note(bio, user, "/u/" ~ owner.username ~ "/retry", ui) }}
       {% if is_owner and bio.translated %}
-        <details class="original"><summary>{{ ui('show_original') }}</summary><div class="text">{{ bio.original }}</div></details>
+        <details class="original"><summary>{{ ui('show_original') }}</summary><div class="text">{{ bio.original|linkify }}</div></details>
       {% endif %}
     {% else %}
       <p class="empty">{{ ui('no_bio') }}</p>
