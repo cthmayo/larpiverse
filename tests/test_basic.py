@@ -1261,3 +1261,20 @@ def test_friend_suggestions_dm_partners_then_same_world():
     with Session(engine) as s:
         u = s.exec(select(User).where(User.username == "sg_me")).one()
         assert "sg_other" not in [x["user"].username for x in friends.suggestions(s, u)]   # pending: not suggested
+
+
+def test_comments_sort_top_by_default_and_new():
+    a = make_client("cs_author", "pirate"); b = make_client("cs_voter", "pirate")
+    url = a.post("/submit", data={"title": "Sort me"}, follow_redirects=False).headers["location"]
+    for body in ("first comment", "second comment", "third comment"):
+        a.post(f"{url}/comment", data={"body": body})
+    from sqlmodel import Session, select
+    from app.db import Comment, engine
+    with Session(engine) as s:
+        ids = {c.original_body: c.id for c in s.exec(select(Comment).where(Comment.original_body.like("% comment")))}
+    b.post("/vote", json={"type": "comment", "id": ids["second comment"], "value": 1})
+    order = lambda page: sorted(("first", "second", "third"), key=lambda w: page.index(f"] {w} comment"))
+    top = a.get(url).text
+    assert order(top) == ["second", "first", "third"] and 'class="active">Top' in top.replace("\n", "")   # default: most votes, then oldest
+    assert order(a.get(url + "?sort=new").text) == ["third", "second", "first"]                            # newest first
+    assert order(a.get(url + "?sort=bogus").text) == ["second", "first", "third"]

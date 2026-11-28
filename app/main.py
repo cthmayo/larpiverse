@@ -600,7 +600,7 @@ def submit(
 
 
 @app.get("/p/{post_id}", response_class=HTMLResponse)
-def view_post(post_id: int, request: Request, session: Session = Depends(get_session)):
+def view_post(post_id: int, request: Request, sort: str = "top", session: Session = Depends(get_session)):
     user = auth.current_user(request, session)
     theme = user.theme if user else DEFAULT_THEME
     post = session.get(Post, post_id)
@@ -650,7 +650,17 @@ def view_post(post_id: int, request: Request, session: Session = Depends(get_ses
             nodes[c.parent_id]["children"].append(nodes[c.id])
         else:
             roots.append(nodes[c.id])
-    return render(request, "post.html", session, post=pv, comments=roots)
+    sort = sort if sort in ("top", "new") else "top"
+
+    def order(items):  # Reddit-style: top = most votes (older first on ties), new = newest first; replies too
+        if sort == "new":
+            items.sort(key=lambda n: n["created_at"], reverse=True)
+        else:
+            items.sort(key=lambda n: (-n["score"], n["created_at"]))
+        for n in items:
+            order(n["children"])
+    order(roots)
+    return render(request, "post.html", session, post=pv, comments=roots, comment_sort=sort)
 
 
 @app.post("/p/{post_id}/comment")

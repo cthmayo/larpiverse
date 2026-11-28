@@ -360,6 +360,11 @@ body.reels-page .container { flex: 1; min-height: 0; width: 100%; display: flex;
 .confirm-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
 .confirm .confirm-actions .btn { padding: 8px 18px; }
 
+/* ---- Comment sort (Top / New) ---- */
+.comment-sort { display: flex; align-items: center; gap: 12px; margin: 14px 0 0; font-family: var(--font-ui); font-size: .9rem; }
+.comment-sort a { color: var(--muted); font-weight: 700; }
+.comment-sort a.active { color: var(--accent); border-bottom: 2px solid var(--accent); }
+
 /* ---- Themed UI words: English on hover (desktop) / long-press (touch, see app.js) ---- */
 .ui { position: relative; -webkit-touch-callout: none; }
 @media (hover: hover) {

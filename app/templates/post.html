@@ -69,7 +69,12 @@
   {% endif %}
 
   {% if comments %}
-    <ul class="comments root">{% for c in comments %}{{ comment_tree(c, user, post.id) }}{% endfor %}</ul>
+    <div class="comment-sort" role="navigation" aria-label="Sort comments">
+      <span class="meta">Sort by:</span>
+      <a href="?sort=top#comments" class="{{ 'active' if comment_sort == 'top' else '' }}">{{ ui('top') }}</a>
+      <a href="?sort=new#comments" class="{{ 'active' if comment_sort == 'new' else '' }}">{{ ui('new') }}</a>
+    </div>
+    <ul class="comments root" id="comments">{% for c in comments %}{{ comment_tree(c, user, post.id) }}{% endfor %}</ul>
   {% else %}
     <p class="empty">{{ ui('no_comments') }}</p>
   {% endif %}
