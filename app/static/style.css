@@ -329,7 +329,7 @@ body.reels-page .container { flex: 1; min-height: 0; width: 100%; display: flex;
 @media (min-width: 1100px) {
   .friends-panel { display: block; position: sticky; top: 76px; align-self: start; margin: 16px 16px 0 0; padding: 14px;
     background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); max-height: calc(100vh - 100px); overflow-y: auto; }
-  .friends-panel:empty { display: none; }
+  .friends-panel.is-empty { visibility: hidden; }  /* logged out: keep the column (balance) but show nothing */
   .activities .act-friends { display: none; }   /* the right panel replaces it */
   body.chat-page .friends-panel, body.reels-page .friends-panel { display: none; }  /* full-height pages keep the column empty (still centred) */
 }

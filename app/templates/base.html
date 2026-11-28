@@ -68,7 +68,7 @@
     {% endif %}
     {% block content %}{% endblock %}
   </main>
-  <aside class="friends-panel" aria-label="Friends">
+  <aside class="friends-panel{{ '' if user else ' is-empty' }}" aria-label="Friends">
     {% if user and friends_panel %}{% include "_friends_panel.html" %}{% endif %}
   </aside>
   </div>

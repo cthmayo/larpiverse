@@ -150,12 +150,10 @@ UI_EN: dict[str, str] = {
 
 # Shown in plain English in every world (navigation people need to recognise instantly).
 PLAIN_KEYS: frozenset[str] = frozenset({"act_feed", "act_reels", "messages", "log_out", "new_post", "edit_profile", "my_profile",
-                                       "hot", "new", "top"})
+                                       "hot", "new", "top", "log_in", "join", "username", "password"})
 
 UI: dict[str, dict[str, str]] = {
     "scifi": {
-        "log_in": "AUTHENTICATE",
-        "join": "ENLIST",
         "settings": "PROFILE",
         "comment_button": "TRANSMIT",
         "reply": "RESPOND",
@@ -167,8 +165,6 @@ UI: dict[str, dict[str, str]] = {
         "show_original_author": "DECRYPT ORIGINAL [YOUR EYES ONLY]",
         "title_label": "SUBJECT",
         "body_label": "MESSAGE PAYLOAD",
-        "username": "CALL SIGN",
-        "password": "ACCESS CODE",
         "choose_world": "SELECT SIMULATION",
         "switch_world": "WARP TO SIMULATION",
         "create_account": "INITIALISE PROFILE",
@@ -285,8 +281,6 @@ UI: dict[str, dict[str, str]] = {
         "bridge_off": 'LINK A WALLET FIRST (PROFILE SETTINGS).',
     },
     "pirate": {
-        "log_in": "Come Aboard",
-        "join": "Join the Crew",
         "settings": "Yer Cabin",
         "comment_button": "Holler",
         "reply": "Holler Back",
@@ -298,8 +292,6 @@ UI: dict[str, dict[str, str]] = {
         "show_original_author": "Show the landlubber version (yer eyes only)",
         "title_label": "Headline",
         "body_label": "Yer message",
-        "username": "Pirate name",
-        "password": "Secret word",
         "choose_world": "Choose yer world",
         "switch_world": "Set sail for another world",
         "create_account": "Sign the Articles",
@@ -416,8 +408,6 @@ UI: dict[str, dict[str, str]] = {
         "bridge_off": 'Link a wallet first (Yer Cabin).',
     },
     "victorian": {
-        "log_in": "Present Your Card",
-        "join": "Request Membership",
         "settings": "Your Study",
         "comment_button": "Remark",
         "reply": "Respond",
@@ -429,8 +419,6 @@ UI: dict[str, dict[str, str]] = {
         "show_original_author": "Reveal the plain draft (for your eyes alone)",
         "title_label": "Subject",
         "body_label": "Letter",
-        "username": "Name",
-        "password": "Secret word",
         "choose_world": "Select your era",
         "switch_world": "Remove to another era",
         "create_account": "Enrol",
@@ -547,8 +535,6 @@ UI: dict[str, dict[str, str]] = {
         "bridge_off": 'Kindly link a wallet first (Your Study).',
     },
     "fantasy": {
-        "log_in": "Enter the Gates",
-        "join": "Swear Fealty",
         "settings": "Thy Chambers",
         "comment_button": "Speak",
         "reply": "Answer",
@@ -560,8 +546,6 @@ UI: dict[str, dict[str, str]] = {
         "show_original_author": "Reveal the common tongue (for thine eyes only)",
         "title_label": "Title",
         "body_label": "Scroll",
-        "username": "Name",
-        "password": "Secret rune",
         "choose_world": "Choose thy realm",
         "switch_world": "Journey to another realm",
         "create_account": "Swear the Oath",
@@ -678,8 +662,6 @@ UI: dict[str, dict[str, str]] = {
         "bridge_off": 'Bind a wallet first (Thy Chambers).',
     },
     "caveman": {
-        "log_in": "Come In Cave",
-        "join": "Join Tribe",
         "settings": "Your Cave",
         "comment_button": "Grunt",
         "reply": "Grunt Back",
@@ -691,8 +673,6 @@ UI: dict[str, dict[str, str]] = {
         "show_original_author": "Show Before-Words (only you see)",
         "title_label": "Big Words",
         "body_label": "Many Words",
-        "username": "Name",
-        "password": "Secret Grunt",
         "choose_world": "Pick World",
         "switch_world": "Go Other World",
         "create_account": "Make Me Tribe",
@@ -809,8 +789,6 @@ UI: dict[str, dict[str, str]] = {
         "bridge_off": 'Add wallet first (Your Cave).',
     },
     "romcom": {
-        "log_in": 'Come Here Often?',
-        "join": 'Make It Official',
         "settings": 'My Love Life',
         "comment_button": 'Whisper Sweetly',
         "reply": 'Blush & Reply',
@@ -822,8 +800,6 @@ UI: dict[str, dict[str, str]] = {
         "show_original_author": 'Show the unromantic version (just for you, darling)',
         "title_label": 'Opening line',
         "body_label": 'Pour your heart out',
-        "username": 'Your name, gorgeous',
-        "password": 'Secret crush',
         "choose_world": 'Pick your soulmate world',
         "switch_world": "It's not you, it's this world",
         "create_account": "Say 'I do' 💍",

@@ -180,12 +180,12 @@ def test_every_theme_has_every_ui_string():
 
 def test_ui_markup_escapes_and_carries_english():
     from app import ui_strings
-    ui_strings.UI["pirate"]["join"], orig = "<b>x</b>", ui_strings.UI["pirate"]["join"]
+    ui_strings.UI["pirate"]["upvote"], orig = "<b>x</b>", ui_strings.UI["pirate"]["upvote"]
     try:
-        html = str(ui_strings.ui_markup("pirate", "join"))
-        assert "<b>" not in html and "&lt;b&gt;" in html and 'data-en="Join"' in html
+        html = str(ui_strings.ui_markup("pirate", "upvote"))
+        assert "<b>" not in html and "&lt;b&gt;" in html and 'data-en="Upvote"' in html
     finally:
-        ui_strings.UI["pirate"]["join"] = orig
+        ui_strings.UI["pirate"]["upvote"] = orig
     one = str(ui_strings.ui_count("caveman", 1))
     assert one.startswith("<span class=\"nw\">1 ") and "grunt<" in one  # number + word kept on one line
     assert "grunts" in str(ui_strings.ui_count("caveman", 3))
