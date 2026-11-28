@@ -171,9 +171,11 @@ def test_all_models_failing_raises(monkeypatch):
 def test_every_theme_has_every_ui_string():
     from app.ui_strings import UI, UI_EN
     for theme in THEMES:
-        missing = set(UI_EN) - set(UI[theme])
+        from app.ui_strings import PLAIN_KEYS
+        missing = set(UI_EN) - set(UI[theme]) - PLAIN_KEYS
         assert not missing, f"{theme} missing {missing}"
-        assert all(UI[theme][k].strip() for k in UI_EN)
+        assert all(UI[theme][k].strip() for k in UI_EN if k not in PLAIN_KEYS)
+        assert not PLAIN_KEYS & set(UI[theme]), f"{theme} themes a key that must stay plain English"
 
 
 def test_ui_markup_escapes_and_carries_english():
@@ -197,7 +199,8 @@ def test_each_world_renders_its_own_words_and_fonts():
         url = c.post("/submit", data={"title": "Look", "body": "Body text"}, follow_redirects=False).headers["location"]
         for page in (c.get("/").text, c.get(url).text):
             assert f'data-theme="{theme}"' in page
-            assert str(escape(UI[theme]["log_out"])) in page and 'data-en="Log out"' in page
+            assert ">Log out<" in page and 'data-en="Log out"' not in page   # plain English everywhere
+            assert str(escape(UI[theme]["hot"])) in page and 'data-en="Hot"' in page if "sortbar" in page else True
             assert THEMES[theme]["fonts"].split("&")[0] in page  # this world's Google Font is loaded
         assert str(escape(UI[theme]["hot"])) in c.get("/").text
     assert all(THEMES[t]["fonts"].split("&")[0] in c.get("/settings").text for t in THEMES)  # picker previews
@@ -816,7 +819,7 @@ def test_reels_feed_serves_unseen_with_captions_and_report(monkeypatch):
     reels, fake = _reels_env(monkeypatch, vids)
     c = make_client("reels_viewer", "romcom")
     page = c.get("/reels").text
-    assert "reels.js" in page and UI["romcom"]["act_reels"] in page and 'class="act on"' in page
+    assert "reels.js" in page and ">Reels<" in page and 'class="act on"' in page
     first = c.get("/reels/more").json()
     import re
     got = re.findall(r'data-vid="([^"]+)"', first["html"])
@@ -835,11 +838,20 @@ def test_reels_feed_serves_unseen_with_captions_and_report(monkeypatch):
 
 
 def test_activities_panel_everywhere():
-    c = make_client("panel_user", "fantasy")
+    """Panel order: Feed, Messages, then the activities. Feed/Reels/Messages/Log out/New post/
+    Edit profile are plain English in every world; game names stay themed."""
+    from markupsafe import escape
     from app.ui_strings import UI
+    c = make_client("panel_user", "fantasy")
     feed = c.get("/").text
-    assert 'class="activities"' in feed and 'href="/reels"' in feed and UI["fantasy"]["act_reels"] in feed
-    assert 'class="act on" href="/"' in feed
+    panel = feed[feed.index('class="activities"'):feed.index("</aside>")]
+    assert 'class="act on" href="/"' in panel
+    order = [panel.index(x) for x in ('href="/"', 'href="/messages"', 'href="/reels"', 'href="/words"')]
+    assert order == sorted(order)
+    for word in (">Feed<", ">Messages<", ">Reels<"):
+        assert word in panel
+    assert str(escape(UI["fantasy"]["act_words"])) in panel                     # still themed: Rune Riddle
+    assert ">+ New post<" in feed and ">Log out<" in feed
 
 
 def test_reels_skip_mostly_non_latin_titles(monkeypatch):
