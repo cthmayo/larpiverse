@@ -205,6 +205,7 @@ body.chat-page .container { flex: 1; min-height: 0; width: 100%; display: flex; 
 .act .badge { margin-left: 2px; }
 @media (min-width: 1100px) {
   .layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); }
+  .layout > .container { width: 100%; }  /* grid items with margin:auto shrink-to-fit; keep the column full width (max 760px) */
   .activities { position: sticky; top: 76px; align-self: start; flex-direction: column; gap: 6px; overflow: visible;
     margin: 16px 0 0 16px; padding: 14px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); }
   .act-heading { display: block; margin: 0 4px 6px; font-family: var(--font-head); font-size: 1.05rem; color: var(--muted); }
@@ -286,6 +287,25 @@ body.reels-page .container { flex: 1; min-height: 0; width: 100%; display: flex;
   .kb-row { gap: 4px; }
   .kb-key { height: 50px; font-size: .95rem; }
 }
+
+/* ---- Profile tabs + stats ---- */
+.profile-tabs { display: flex; gap: 6px; margin-top: 14px; border-bottom: 2px solid var(--border); font-family: var(--font-ui); }
+.profile-tab { padding: 6px 14px; margin-bottom: -2px; border-bottom: 3px solid transparent; color: var(--muted); font-weight: 700; text-decoration: none !important; }
+.profile-tab.on { color: var(--accent); border-bottom-color: var(--accent); }
+.stats-card h2 { margin: 0 0 10px; font-size: 1.2rem; }
+.stat-tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.stat-tiles li { display: flex; flex-direction: column; align-items: center; padding: 10px 6px; border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * .7); background: var(--input-bg); text-align: center; }
+.stat-tiles strong { font: 700 1.6rem/1.1 var(--font-head); color: var(--accent); }
+.stat-tiles span { font-size: .8rem; color: var(--muted); font-family: var(--font-ui); }
+.dist-heading { font-size: .95rem; margin: 16px 0 6px; font-family: var(--font-ui); }
+.dist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.dist li { display: flex; align-items: center; gap: 8px; }
+.dist-n { width: 1em; font-weight: 700; font-family: var(--font-ui); }
+.dist-bar { display: inline-block; min-width: 2.2em; padding: 2px 8px; text-align: right; border-radius: 4px;
+  background: var(--w-hit); color: var(--w-tile-text); font: 700 .85rem/1.4 var(--font-ui); box-sizing: border-box; }
+.dist-bar.zero { background: var(--w-miss); }
+.words-streak { margin: 0 0 8px; font-weight: 700; font-family: var(--font-ui); }
 
 /* ---- Themed UI words: English on hover (desktop) / long-press (touch, see app.js) ---- */
 .ui { position: relative; -webkit-touch-callout: none; }

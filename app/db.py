@@ -157,9 +157,17 @@ class WordGame(SQLModel, table=True):
     theme: str
     answer: str = Field(max_length=16)
     guesses: str = ""  # comma-separated, in order
-    status: str = "playing"  # playing | won | lost
+    status: str = "playing"  # playing | won | lost | abandoned (left after guessing) | skipped (left untouched)
     created_at: datetime = Field(default_factory=_utcnow)
     finished_at: Optional[datetime] = None
+
+
+class ReelStats(SQLModel, table=True):
+    """Per-user Reels activity: how many reels they've watched and how far they've scrolled (CSS px)."""
+    user_id: int = Field(foreign_key="user.id", primary_key=True)
+    reels_watched: int = 0
+    scroll_px: int = 0
+    updated_at: datetime = Field(default_factory=_utcnow)
 
 
 class ApiUsage(SQLModel, table=True):

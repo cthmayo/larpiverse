@@ -992,3 +992,62 @@ def test_word_game_anonymous_players_are_isolated():
         assert s.get(WordGame, ga.id).guesses == word           # A's round got A's guess
         assert s.get(WordGame, gb.id).guesses == ""             # B's round untouched
     assert a.get("/words").status_code == 200 and newest_anon_game().id == gb.id   # A resumes, no new round
+
+
+# ---------------------------------------------------------------- stats
+
+def _play_round(c, username, answer, guesses):
+    """Start a round, force its answer, and play the given guesses."""
+    c.post("/words/new", headers={"X-Requested-With": "fetch"})
+    _force_answer(username, answer)
+    last = None
+    for g in guesses:
+        last = c.post("/words/guess", json={"guess": g}).json()
+    return last
+
+
+def test_word_stats_streaks_and_distribution():
+    from sqlmodel import Session, select
+    from app import stats
+    from app.db import User, engine
+    c = make_client("stats_player", "pirate")
+    _play_round(c, "stats_player", "parrot", ["parrot"])                        # win in 1
+    r = _play_round(c, "stats_player", "anchor", ["carrot", "anchor"])          # win in 2
+    assert r["streak"] == 2 and r["best_streak"] == 2                           # shown at end of round
+    _play_round(c, "stats_player", "cannon", ["carrot", "parrot", "barrel", "bottle", "button", "basket"])  # loss
+    _play_round(c, "stats_player", "galleon", ["galleon"])                      # win in 1
+    _play_round(c, "stats_player", "kraken", ["carrot"])                        # guessed, then...
+    c.post("/words/new", headers={"X-Requested-With": "fetch"})                  # ...abandoned = loss
+    c.post("/words/new", headers={"X-Requested-With": "fetch"})                  # untouched round = skipped
+    _play_round(c, "stats_player", "plank", ["plank"])                          # win
+    with Session(engine) as s:
+        uid = s.exec(select(User.id).where(User.username == "stats_player")).one()
+        ws = stats.word_stats(s, uid)
+    assert ws["played"] == 6 and ws["won"] == 4 and ws["win_pct"] == 67
+    assert ws["current_streak"] == 1 and ws["best_streak"] == 2
+    assert {d["guesses"]: d["count"] for d in ws["distribution"]} == {1: 3, 2: 1, 3: 0, 4: 0, 5: 0, 6: 0}
+
+
+def test_reels_stats_recording_and_clamps():
+    from app import stats
+    c = make_client("stats_scroller", "scifi")
+    assert TestClient(app).post("/reels/stats", content=b'{"watched": 3, "px": 1000}').status_code == 401
+    assert c.post("/reels/stats", content=b'{"watched": 3, "px": 9600}').json() == {"ok": True, "watched": 3}
+    assert c.post("/reels/stats", content=b'{"watched": 99999, "px": -5}').json()["watched"] == 3 + stats.MAX_WATCHED_PER_REPORT
+    assert c.post("/reels/stats", content=b'not json').status_code == 400
+    page = c.get("/u/stats_scroller/stats").text
+    assert ">103<" in page and "2.5 m" in page                                # 9600 css px = 100 in = 2.54 m
+
+
+def test_stats_tab_renders_for_anyone_with_tabs():
+    from app.ui_strings import UI
+    from markupsafe import escape
+    owner = make_client("stats_owner", "victorian")
+    viewer = make_client("stats_viewer", "caveman")
+    _play_round(owner, "stats_owner", "bonnet", ["bonnet"])
+    page = viewer.get("/u/stats_owner/stats").text                             # shown in the VIEWER's world
+    assert str(escape(UI["caveman"]["stats_tab"])) in page and str(escape(UI["caveman"]["stats_no_reels"])) in page
+    assert 'class="profile-tab on" href="/u/stats_owner/stats"' in page
+    assert 'href="/u/stats_owner/stats"' in viewer.get("/u/stats_owner").text
+    assert viewer.get("/u/nobody_at_all/stats").status_code == 404
+    assert TestClient(app).get("/u/stats_owner/stats").status_code == 200        # public, like profiles

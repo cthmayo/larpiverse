@@ -4,6 +4,7 @@
 {% block content %}
 <div class="reels-wrap" id="reels"
      data-configured="{{ 'yes' if configured else 'no' }}"
+     data-logged-in="{{ 'yes' if user else 'no' }}"
      data-reported="{{ ui_text('reels_reported') }}"
      data-empty="{{ ui_text('reels_empty') }}"
      data-error="{{ ui_text('reels_error') }}"

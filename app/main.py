@@ -1,5 +1,6 @@
 """LARPiverse: FastAPI app and routes."""
 
+import json
 import logging
 import os
 import re
@@ -20,7 +21,7 @@ from sqlalchemy import func  # noqa: E402
 from sqlmodel import Session, select  # noqa: E402
 from starlette.middleware.sessions import SessionMiddleware  # noqa: E402
 
-from . import auth, dms, lazy, links, llm, reels, wordgame  # noqa: E402
+from . import auth, dms, lazy, links, llm, reels, stats, wordgame  # noqa: E402
 from .db import (  # noqa: E402
     DB_IS_EPHEMERAL,
     DB_KIND,
@@ -409,9 +410,20 @@ def view_profile(username: str, request: Request, session: Session = Depends(get
             | ((Vote.target_type == "comment") & Vote.target_id.in_(comment_ids)))).one()),
     }
     recent = session.exec(select(Post).where(Post.author_id == owner.id).order_by(Post.created_at.desc()).limit(10)).all()
-    return render(request, "profile.html", session, owner=owner, bio=bio, stats=stats,
+    return render(request, "profile.html", session, owner=owner, bio=bio, stats=stats, tab="profile",
                   posts=build_post_views(session, viewer, theme, recent),
                   is_owner=viewer is not None and viewer.id == owner.id)
+
+
+@app.get("/u/{username}/stats", response_class=HTMLResponse)
+def view_profile_stats(username: str, request: Request, session: Session = Depends(get_session)):
+    owner = find_user(session, username)
+    viewer = auth.current_user(request, session)
+    reel = stats.reel_stats(session, owner.id)
+    return render(request, "profile_stats.html", session, owner=owner, tab="stats",
+                  is_owner=viewer is not None and viewer.id == owner.id,
+                  reel=reel, distance=stats.format_distance(reel["metres"]),
+                  words=stats.word_stats(session, owner.id))
 
 
 @app.post("/u/{username}/retry")
@@ -818,6 +830,21 @@ def reels_more(request: Request, seen: str = "", session: Session = Depends(get_
             "count": len(videos), "configured": True}
 
 
+@app.post("/reels/stats")
+async def reels_stats(request: Request, session: Session = Depends(get_session)):
+    """reels.js reports {watched, px} in small batches (also via sendBeacon when leaving the page)."""
+    user = auth.current_user(request, session)
+    if user is None:
+        return JSONResponse({"ok": False}, status_code=401)
+    try:
+        data = json.loads((await request.body()) or b"{}")
+        watched, px = int(data.get("watched", 0)), int(data.get("px", 0))
+    except (ValueError, TypeError, AttributeError):
+        return JSONResponse({"ok": False}, status_code=400)
+    row = stats.record_reels(session, user.id, watched, px)
+    return {"ok": True, "watched": row.reels_watched}
+
+
 @app.post("/reels/{reel_id}/report")
 def reels_report(reel_id: int, request: Request, session: Session = Depends(get_session)):
     require_user(request, session)
@@ -859,7 +886,11 @@ async def words_guess(request: Request, session: Session = Depends(get_session))
     except wordgame.GuessError as e:
         return JSONResponse({"ok": False, "code": e.code, "error": ui_text(theme, e.code)}, status_code=400)
     b = wordgame.board(game)
-    return {"ok": True, "result": result, "status": b["status"], "answer": b["answer"], "keys": b["keys"]}
+    out = {"ok": True, "result": result, "status": b["status"], "answer": b["answer"], "keys": b["keys"]}
+    if b["status"] != "playing" and user is not None:
+        ws = stats.word_stats(session, user.id)
+        out.update(streak=ws["current_streak"], best_streak=ws["best_streak"])
+    return out
 
 
 @app.post("/words/new")

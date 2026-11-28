@@ -18,6 +18,29 @@
 
   const slides = () => [...feed.querySelectorAll(".reel")];
 
+  // ---- Stats: reels watched + distance scrolled, reported in small batches (logged-in only) ----
+  const loggedIn = wrap.dataset.loggedIn === "yes";
+  let pendingWatched = 0, pendingPx = 0, lastTop = feed.scrollTop;
+  const watchedHere = new Set();
+  feed.addEventListener("scroll", () => {
+    pendingPx += Math.abs(feed.scrollTop - lastTop);
+    lastTop = feed.scrollTop;
+  }, { passive: true });
+  function flushStats(useBeacon) {
+    if (!loggedIn || (!pendingWatched && pendingPx < 1)) return;
+    const body = JSON.stringify({ watched: pendingWatched, px: Math.round(pendingPx) });
+    pendingWatched = 0; pendingPx = 0;
+    if (useBeacon && navigator.sendBeacon) {
+      navigator.sendBeacon("/reels/stats", new Blob([body], { type: "application/json" }));
+    } else {
+      fetch("/reels/stats", { method: "POST", headers: { "Content-Type": "application/json", "X-Requested-With": "fetch" },
+                              body, keepalive: true }).catch(() => {});
+    }
+  }
+  setInterval(() => flushStats(false), 15000);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) flushStats(true); });
+  window.addEventListener("pagehide", () => flushStats(true));
+
   function ytCommand(iframe, func) {
     iframe?.contentWindow?.postMessage(JSON.stringify({ event: "command", func, args: [] }), "*");
   }
@@ -28,6 +51,7 @@
     active = slide;
     const id = slide.dataset.vid;
     remember(id);
+    if (!watchedHere.has(id)) { watchedHere.add(id); pendingWatched += 1; }
     const frame = slide.querySelector(".reel-frame");
     const iframe = document.createElement("iframe");
     iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&mute=1&playsinline=1` +

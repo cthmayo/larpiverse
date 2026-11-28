@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{{ owner.username }} · {{ ui_text('stats_tab') }} · LARPiverse{% endblock %}
+{% block content %}
+<section class="card profile">
+  <div class="profile-kicker">{{ ui('profile') }}</div>
+  <h1 class="profile-name">{{ owner.username }}</h1>
+  <div class="profile-facts meta">
+    <span class="nw">{{ ui('hails_from') }} {{ themes[owner.theme].emoji }} {{ themes[owner.theme].name }}</span>
+    · <span class="nw">{{ ui('joined') }} {{ owner.created_at.strftime("%d %b %Y") }}</span>
+  </div>
+  {% include "_profile_tabs.html" %}
+</section>
+
+<section class="card stats-card">
+  <h2>🎬 {{ ui('stats_reels_heading') }}</h2>
+  {% if reel.watched %}
+    <ul class="stat-tiles">
+      <li><strong>{{ reel.watched }}</strong><span>{{ ui('stats_reels_watched') }}</span></li>
+      <li><strong>{{ distance }}</strong><span>{{ ui('stats_scrolled') }}</span></li>
+    </ul>
+  {% else %}
+    <p class="empty">{{ ui('stats_no_reels') }}</p>
+  {% endif %}
+</section>
+
+<section class="card stats-card">
+  <h2>🔤 {{ ui('stats_words_heading') }}</h2>
+  {% if words.played %}
+    <ul class="stat-tiles">
+      <li><strong>{{ words.played }}</strong><span>{{ ui('stats_played') }}</span></li>
+      <li><strong>{{ words.win_pct }}</strong><span>{{ ui('stats_win_pct') }}</span></li>
+      <li><strong>{{ words.current_streak }}{% if words.current_streak >= 3 %} 🔥{% endif %}</strong><span>{{ ui('stats_streak') }}</span></li>
+      <li><strong>{{ words.best_streak }}</strong><span>{{ ui('stats_best_streak') }}</span></li>
+    </ul>
+    <h3 class="dist-heading">{{ ui('stats_distribution') }}</h3>
+    <ol class="dist">
+      {% for d in words.distribution %}
+        <li><span class="dist-n">{{ d.guesses }}</span>
+          <span class="dist-bar{{ ' zero' if not d.count else '' }}" style="width: max({{ d.pct }}%, 2.2em)">{{ d.count }}</span></li>
+      {% endfor %}
+    </ol>
+  {% else %}
+    <p class="empty">{{ ui('stats_no_words') }}</p>
+  {% endif %}
+</section>
+{% endblock %}

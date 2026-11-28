@@ -9,6 +9,7 @@
     <span class="nw">{{ ui('hails_from') }} {{ themes[owner.theme].emoji }} {{ themes[owner.theme].name }}</span>
     · <span class="nw">{{ ui('joined') }} {{ owner.created_at.strftime("%d %b %Y") }}</span>
   </div>
+  {% include "_profile_tabs.html" %}
 
   <div class="profile-bio">
     {% if bio %}

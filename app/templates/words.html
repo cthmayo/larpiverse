@@ -8,6 +8,7 @@
   data-msg-answer="{{ ui_text('words_answer_was') }}"
   data-msg-copied="{{ ui_text('words_copied') }}"
   data-msg-short="{{ ui_text('words_wrong_length') }}"
+  data-msg-streak="{{ ui_text('words_streak') }}"
   data-share-title="{{ ui_text('act_words') }}">
   <h1>{{ ui('act_words') }}</h1>
   <p class="meta words-hint">{{ ui_text('words_hint').replace('{n}', board.length|string) }}</p>
@@ -19,6 +20,7 @@
 
   <div class="words-end" id="words-end" hidden>
     <p class="words-end-msg" id="words-end-msg"></p>
+    <p class="words-streak" id="words-streak" hidden></p>
     <div class="words-end-actions">
       <form method="post" action="/words/new" id="words-new"><button class="btn">{{ ui('words_play_again') }}</button></form>
       <button class="btn words-share" id="words-share" type="button">{{ ui('words_share') }}</button>

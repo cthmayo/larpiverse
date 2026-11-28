@@ -73,8 +73,13 @@ tests/           pytest; stub LLM (no key) + monkeypatched failures
 - **Server-authoritative** (`app/wordgame.py`): the answer stays on the server until the round ends. `score()` does the two-pass repeated-letter logic. Each round is a `WordGame` row. A guess always applies to the caller's own latest round in their world, identified by user id, or by `anon_key` in the signed session for logged-out players. The last 20 answers aren't repeated. Rounds are unlimited (`POST /words/new`).
 - UI: `templates/words.html` + `static/words.js` (grid, on-screen + physical keyboard, flip/shake, share as 🟢🟡⚫). Tile colours are `--w-hit/--w-near/--w-miss` per world in skins.css. Only apply per-world tile backgrounds to `.tile:not(.filled)`, or they hide the result colours.
 
+## Stats (`app/stats.py`, profile "Stats" tab at `/u/{name}/stats`)
+- **Reels:** `reels.js` counts reels activated plus scroll distance, and posts `{watched, px}` to `POST /reels/stats` every 15s and via `sendBeacon` on hide/pagehide (logged-in only). The server clamps each report (≤100 reels, ≤250k px) and stores totals in `ReelStats`. Distance is shown in metres (1 CSS px = 1/96 inch).
+- **Word game:** computed from `WordGame` history (no extra table). Completed = won + lost + abandoned. **Leaving a round after guessing = 'abandoned' and counts as a loss** (so streaks can't be protected by skipping). Leaving untouched = 'skipped' (ignored by stats, still used by the don't-repeat-answers rule). Current streak = wins since the last loss; also shows best streak and the guess distribution. `/words/guess` returns `streak`/`best_streak` when a round ends.
+- Tabs: `_profile_tabs.html` (Profile | Stats), shown in the VIEWER's world.
+
 ## Routes
-`/register` `/login` `/logout` `/settings` (theme switch + bio form → `POST /settings/bio`), `/u/{name}` (profile), `/messages` (inbox), `/messages/{id}` (thread; `/poll`, `?before=` for older), `/messages/with/{name}`, `/messages/unread`, `/reels` (+`/reels/more`, `/reels/{id}/report`), `/words` (+`POST /words/guess`, `POST /words/new`), `/` (feed, `?sort=hot|new|top`), `/submit`, `/p/{id}`, `/p/{id}/comment` (form field `parent_id` for replies), `/p/{id}/retry`, `/c/{id}/retry`, `GET /healthz` (DB kind and model chain, no secrets), `POST /vote` (JSON `{type: post|comment, id, value: 1|-1}`; repeating the same vote clears it).
+`/register` `/login` `/logout` `/settings` (theme switch + bio form → `POST /settings/bio`), `/u/{name}` (profile), `/u/{name}/stats` (stats tab), `POST /reels/stats`, `/messages` (inbox), `/messages/{id}` (thread; `/poll`, `?before=` for older), `/messages/with/{name}`, `/messages/unread`, `/reels` (+`/reels/more`, `/reels/{id}/report`), `/words` (+`POST /words/guess`, `POST /words/new`), `/` (feed, `?sort=hot|new|top`), `/submit`, `/p/{id}`, `/p/{id}/comment` (form field `parent_id` for replies), `/p/{id}/retry`, `/c/{id}/retry`, `GET /healthz` (DB kind and model chain, no secrets), `POST /vote` (JSON `{type: post|comment, id, value: 1|-1}`; repeating the same vote clears it).
 
 ## Env vars (`.env`, see `.env.example`)
 `LLM_API_KEY`, `LLM_BASE_URL` (default Groq), `LLM_MODEL`, `LLM_FALLBACK_MODELS`, `GEMINI_API_KEY`, `SECRET_KEY`, `DATABASE_URL`. `VERCEL=1` is set automatically on Vercel; it turns on secure cookies and, with no DB URL, an ephemeral `/tmp` SQLite.
@@ -100,6 +105,7 @@ pytest -q                       # LIVE_LLM_KEY=<key> pytest -s -k live  to try t
 
 ## Conventions
 - **Every third-party import must be in `requirements.txt`.** Vercel installs only that file. The local .venv also has dev tools (pytest, httpx, playwright, pillow), so a missing requirement works locally but crashes production on import (every page 500s `FUNCTION_INVOCATION_FAILED`). This happened once with `httpx` in app/reels.py. `test_every_third_party_import_is_in_requirements` guards it. When adding an import, add the package and its entry in that test's map.
+- Desktop layout is a CSS grid (`.layout`). Grid items with `margin: auto` shrink-to-fit, which is why `.layout > .container` has `width: 100%`. Check desktop screenshots with *long* content after layout changes.
 - After every deploy, check `/healthz` returns 200 (it also reports `startup_error` if database setup fails).
 - Keep the basic loop working at all times (sign up, post, see it rewritten, comment, vote). It's a hackathon, so demo-ability wins.
 - New features go on the EXTENSIONS.md list first and are ticked off there when done.

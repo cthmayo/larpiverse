@@ -1,0 +1,4 @@
+<nav class="profile-tabs" aria-label="{{ ui_text('profile') }}">
+  <a class="profile-tab{{ ' on' if tab == 'profile' else '' }}" href="/u/{{ owner.username }}"{% if tab == 'profile' %} aria-current="page"{% endif %}>{{ ui('profile_tab') }}</a>
+  <a class="profile-tab{{ ' on' if tab == 'stats' else '' }}" href="/u/{{ owner.username }}/stats"{% if tab == 'stats' %} aria-current="page"{% endif %}>📊 {{ ui('stats_tab') }}</a>
+</nav>

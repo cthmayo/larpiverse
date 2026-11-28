@@ -76,6 +76,15 @@ def current_game(session: Session, user_id: int | None, anon_key: str | None, th
 
 
 def new_game(session: Session, user_id: int | None, anon_key: str | None, theme: str) -> WordGame:
+    # Leaving a round mid-way: if you'd already guessed, it counts as given up (a loss for
+    # streaks, so a hard word can't be skipped for free). An untouched round is marked 'skipped':
+    # ignored by stats, but still remembered so its answer isn't served again soon.
+    for old in session.exec(select(WordGame).where(viewer_filter(user_id, anon_key), WordGame.theme == theme,
+                                                   WordGame.status == "playing")).all():
+        old.status = "abandoned" if guess_list(old) else "skipped"
+        old.finished_at = datetime.now(timezone.utc)
+        session.add(old)
+    session.commit()
     pool = answers(theme)
     recent = set(session.exec(select(WordGame.answer).where(viewer_filter(user_id, anon_key), WordGame.theme == theme)
                               .order_by(WordGame.id.desc()).limit(RECENT_AVOID)).all())

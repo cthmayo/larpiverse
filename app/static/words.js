@@ -110,7 +110,14 @@
       setTimeout(() => paintKeys(data.keys), reduceMotion ? 0 : board.length * 260 + 200);
       board.rows.push({ word: current, result: data.result });
       row += 1; current = ""; status = data.status;
-      if (status !== "playing") showEnd(status, data.answer, !reduceMotion);
+      if (status !== "playing") {
+        showEnd(status, data.answer, !reduceMotion);
+        if (data.streak !== undefined) {  // logged-in players see their streak
+          const el = document.getElementById("words-streak");
+          el.textContent = root.dataset.msgStreak.replace("{n}", data.streak).replace("{b}", data.best_streak);
+          setTimeout(() => { el.hidden = false; }, reduceMotion ? 0 : board.length * 260 + 400);
+        }
+      }
     } catch (_) {
       say("…"); shake();
     } finally {
