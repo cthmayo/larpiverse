@@ -36,6 +36,10 @@ These are on top of the basic version (text posts, login, comments, votes, theme
 - [ ] Leaderboard (richest players per world).
 - [ ] NOT planned: a real-value token. See CLAUDE.md "Coins" for why (UK FCA rules, farming, custody).
 
+## Friends
+- [x] Friend requests (accept/decline/cancel), remove with confirmation, friends list on profiles, right-hand Friends panel with suggestions (DM partners, same world).
+- [ ] Friends-only feed filter, notifications for new requests, "people you may know" via mutual friends, block list (pairs with DM blocking).
+
 ## Other ideas
 - [x] Self-healing translations: posts, comments and bios fill in the viewer's missing world when viewed (`app/lazy.py`).
 - [ ] Heal feed titles too: one batched call for the visible posts missing the viewer's world (they currently show the original until opened once).

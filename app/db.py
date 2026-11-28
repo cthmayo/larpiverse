@@ -189,6 +189,17 @@ class Wallet(SQLModel, table=True):
     last_bridge_at: Optional[datetime] = None
 
 
+class Friendship(SQLModel, table=True):
+    """One row per pair (user_a_id < user_b_id). status: pending (requester_id asked) | accepted."""
+    __table_args__ = (UniqueConstraint("user_a_id", "user_b_id"),)
+    id: Optional[int] = Field(default=None, primary_key=True)
+    user_a_id: int = Field(foreign_key="user.id", index=True)
+    user_b_id: int = Field(foreign_key="user.id", index=True)
+    requester_id: int = Field(foreign_key="user.id")
+    status: str = "pending"
+    created_at: datetime = Field(default_factory=_utcnow)
+
+
 class ApiUsage(SQLModel, table=True):
     """Daily external-API quota spent (e.g. YouTube units), keyed like 'youtube:2026-11-28' (Pacific day)."""
     key: str = Field(primary_key=True, max_length=64)

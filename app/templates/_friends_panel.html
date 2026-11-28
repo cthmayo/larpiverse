@@ -1,0 +1,38 @@
+{#- Friends panel: requests, friends, suggestions. Used in the desktop right column and on /friends. -#}
+{% from "_macros.html" import user_chip, friend_button %}
+{% set here = request.url.path if request else '/' %}
+{% if friends_panel.requests %}
+  <section class="fp-section">
+    <h3 class="fp-heading">Friend requests <span class="badge">{{ friends_panel.requests|length }}</span></h3>
+    <ul class="fp-list">
+      {% for u in friends_panel.requests %}
+        <li>{{ user_chip(u, themes) }}<div class="fp-actions">{{ friend_button(u, "incoming", here) }}</div></li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endif %}
+<section class="fp-section">
+  <h3 class="fp-heading">Friends{% if friends_panel.friends %} <span class="fp-count">{{ friends_panel.friends|length }}</span>{% endif %}</h3>
+  {% if friends_panel.friends %}
+    <ul class="fp-list">
+      {% for u in friends_panel.friends %}
+        <li>{{ user_chip(u, themes) }}<a class="fp-dm" href="/messages/with/{{ u.username }}" title="Message">✉</a></li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="fp-empty">No friends yet. Add someone below!</p>
+  {% endif %}
+</section>
+<section class="fp-section">
+  <h3 class="fp-heading">Suggested Friends</h3>
+  {% if friends_panel.suggested %}
+    <ul class="fp-list">
+      {% for s in friends_panel.suggested %}
+        <li>{{ user_chip(s.user, themes) }}<div class="fp-actions">{{ friend_button(s.user, "none", here) }}</div>
+          {% if s.why == "dm" %}<span class="fp-why">You've messaged</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="fp-empty">No suggestions right now.</p>
+  {% endif %}
+</section>

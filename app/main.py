@@ -21,7 +21,7 @@ from sqlalchemy import func  # noqa: E402
 from sqlmodel import Session, select  # noqa: E402
 from starlette.middleware.sessions import SessionMiddleware  # noqa: E402
 
-from . import auth, chain, coins, dms, lazy, links, llm, reels, stats, wordgame  # noqa: E402
+from . import auth, chain, coins, dms, friends, lazy, links, llm, reels, stats, wordgame  # noqa: E402
 from .db import (  # noqa: E402
     DB_IS_EPHEMERAL,
     DB_KIND,
@@ -92,11 +92,23 @@ def render(request: Request, name: str, session: Session, status_code: int = 200
         user=user, ephemeral_db=DB_IS_EPHEMERAL,
         unread_total=dms.unread_total(session, user.id) if user else 0,
         coin_balance=coins.balance(session, user.id) if user else None,
+        friends_panel=friends_panel(session, user) if user else None,
         # The theme picker previews every world in its own fonts, so those pages load all of them.
         fonts_url=fonts_url(THEMES if ctx.get("all_fonts") else [theme]),
         asset_v=ASSET_VERSION,
     )
     return templates.TemplateResponse(request, name, ctx, status_code=status_code)
+
+
+def friends_panel(session: Session, user: User) -> dict:
+    """Data for the right-hand Friends panel (and the mobile /friends page)."""
+    return {"friends": friends.friends_of(session, user.id), "requests": friends.incoming(session, user.id),
+            "suggested": friends.suggestions(session, user)}
+
+
+def safe_next(value: str | None, default: str = "/") -> str:
+    """Only allow same-site relative paths as redirect targets (no //evil.com)."""
+    return value if value and value.startswith("/") and not value.startswith("//") else default
 
 
 def render_fragment(name: str, theme: str, **ctx) -> str:
@@ -414,6 +426,8 @@ def view_profile(username: str, request: Request, session: Session = Depends(get
     }
     recent = session.exec(select(Post).where(Post.author_id == owner.id).order_by(Post.created_at.desc()).limit(10)).all()
     return render(request, "profile.html", session, owner=owner, bio=bio, stats=stats, tab="profile",
+                  owner_friends=friends.friends_of(session, owner.id),
+                  relation=friends.status(session, viewer.id, owner.id) if viewer else None,
                   posts=build_post_views(session, viewer, theme, recent),
                   is_owner=viewer is not None and viewer.id == owner.id)
 
@@ -969,6 +983,62 @@ def words_new(request: Request, session: Session = Depends(get_session)):
     if wants_json(request):
         return wordgame.board(game)
     return redirect("/words")
+
+
+# ---------------------------------------------------------------- friends
+
+@app.get("/friends", response_class=HTMLResponse)
+def friends_page(request: Request, session: Session = Depends(get_session)):
+    if auth.current_user(request, session) is None:
+        return redirect("/login")
+    return render(request, "friends.html", session)
+
+
+def _friend_action(request: Request, session: Session, username: str, action, nxt: str):
+    me = auth.current_user(request, session)
+    if me is None:
+        return redirect("/login")
+    other = find_user(session, username)
+    action(session, me.id, other.id)
+    return redirect(safe_next(nxt, f"/u/{other.username}"))
+
+
+@app.post("/friends/request/{username}")
+def friend_request(username: str, request: Request, next: str = Form(""), session: Session = Depends(get_session)):
+    return _friend_action(request, session, username, friends.send, next)
+
+
+@app.post("/friends/accept/{username}")
+def friend_accept(username: str, request: Request, next: str = Form(""), session: Session = Depends(get_session)):
+    return _friend_action(request, session, username, friends.accept, next)
+
+
+@app.post("/friends/decline/{username}")
+def friend_decline(username: str, request: Request, next: str = Form(""), session: Session = Depends(get_session)):
+    """Decline an incoming request or cancel your own pending one."""
+    def only_pending(s, me, other):
+        if friends.status(s, me, other) in ("incoming", "outgoing"):
+            friends.drop(s, me, other)
+    return _friend_action(request, session, username, only_pending, next)
+
+
+@app.get("/friends/remove/{username}", response_class=HTMLResponse)
+def friend_remove_confirm(username: str, request: Request, next: str = "", session: Session = Depends(get_session)):
+    me = auth.current_user(request, session)
+    if me is None:
+        return redirect("/login")
+    other = find_user(session, username)
+    if friends.status(session, me.id, other.id) != "friends":
+        return redirect(f"/u/{other.username}")
+    return render(request, "friend_remove.html", session, other=other, next=safe_next(next, f"/u/{other.username}"))
+
+
+@app.post("/friends/remove/{username}")
+def friend_remove(username: str, request: Request, next: str = Form(""), session: Session = Depends(get_session)):
+    def only_friends(s, me, other):
+        if friends.status(s, me, other) == "friends":
+            friends.drop(s, me, other)
+    return _friend_action(request, session, username, only_friends, next)
 
 
 # ---------------------------------------------------------------- errors

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import status_note, post_row %}
+{% from "_macros.html" import status_note, post_row, user_chip, friend_button %}
 {% block title %}{{ owner.username }} · LARPiverse{% endblock %}
 {% block content %}
 <section class="card profile">
@@ -9,6 +9,9 @@
     <span class="nw">{{ ui('hails_from') }} {{ themes[owner.theme].emoji }} {{ themes[owner.theme].name }}</span>
     · <span class="nw">{{ ui('joined') }} {{ owner.created_at.strftime("%d %b %Y") }}</span>
   </div>
+  {% if user and not is_owner %}
+    <div class="profile-friend-actions">{{ friend_button(owner, relation, request.url.path) }}</div>
+  {% endif %}
   {% include "_profile_tabs.html" %}
 
   <div class="profile-bio">
@@ -35,6 +38,17 @@
     <a class="btn message-btn" href="/messages/with/{{ owner.username }}">{{ themes[theme].inbox_icon }} {{ ui('message_button') }}</a>
   {% else %}
     <a class="btn" href="/login">{{ themes[theme].inbox_icon }} {{ ui('message_button') }}</a>
+  {% endif %}
+</section>
+
+<section class="card profile-friends">
+  <h2>Friends <span class="fp-count">{{ owner_friends|length }}</span></h2>
+  {% if owner_friends %}
+    <ul class="friend-grid">
+      {% for f in owner_friends %}<li>{{ user_chip(f, themes) }}</li>{% endfor %}
+    </ul>
+  {% else %}
+    <p class="empty">No friends yet.</p>
   {% endif %}
 </section>
 

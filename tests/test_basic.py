@@ -1202,3 +1202,62 @@ def test_chain_guardrail_refuses_non_testnet(monkeypatch):
     monkeypatch.setenv("LARPIV_TOKEN_ADDRESS", "0x52908400098527886e0f7030069857d2e4169ee7")
     with pytest.raises(chain.ChainError, match="testnet-only"):
         chain.mint("0x52908400098527886e0f7030069857d2e4169ee7", 5)
+
+
+# ---------------------------------------------------------------- friends
+
+def test_friend_request_accept_decline_cancel_and_remove():
+    a = make_client("fr_alice", "pirate")
+    b = make_client("fr_bob", "caveman")
+    c = make_client("fr_carol", "pirate")
+    assert "+ Add friend" in a.get("/u/fr_bob").text
+    a.post("/friends/request/fr_bob", data={"next": "/u/fr_bob"})
+    assert "Requested" in a.get("/u/fr_bob").text
+    assert "Friend requests" in b.get("/").text and "Accept" in b.get("/u/fr_alice").text   # B sees it
+    b.post("/friends/accept/fr_alice")
+    assert "Friends ✓" in a.get("/u/fr_bob").text and "Friends ✓" in b.get("/u/fr_alice").text
+    prof = c.get("/u/fr_alice").text                                   # visible friends list on profiles
+    assert 'href="/u/fr_bob"' in prof[prof.index("profile-friends"):]
+    # decline + cancel
+    c.post("/friends/request/fr_bob")
+    b.post("/friends/decline/fr_carol")
+    assert "+ Add friend" in c.get("/u/fr_bob").text
+    c.post("/friends/request/fr_alice"); c.post("/friends/decline/fr_alice")      # cancel own request
+    assert "+ Add friend" in c.get("/u/fr_alice").text
+    # mutual requests auto-accept
+    c.post("/friends/request/fr_bob"); b.post("/friends/request/fr_carol")
+    assert "Friends ✓" in c.get("/u/fr_bob").text
+    # remove needs the confirmation page, then a POST
+    page = a.get("/friends/remove/fr_bob?next=/u/fr_bob").text
+    assert "Are you sure?" in page and 'action="/friends/remove/fr_bob"' in page
+    assert "Friends ✓" in a.get("/u/fr_bob").text                      # GET alone removes nothing
+    r = a.post("/friends/remove/fr_bob", data={"next": "//evil.example"}, follow_redirects=False)
+    assert r.headers["location"] == "/u/fr_bob"                         # no open redirect
+    assert "+ Add friend" in a.get("/u/fr_bob").text
+    assert a.post("/friends/request/fr_alice", follow_redirects=False).status_code == 303   # self: no-op
+    assert "Friends ✓" not in a.get("/u/fr_alice").text
+
+
+def test_friend_suggestions_dm_partners_then_same_world():
+    from app import friends
+    from sqlmodel import Session, select
+    from app.db import User, engine
+    me = make_client("sg_me", "victorian")
+    make_client("sg_same", "victorian")
+    make_client("sg_other", "scifi")
+    me.post("/messages/with/sg_other", data={"body": "hello"})          # DM partner in another world
+    with Session(engine) as s:
+        u = s.exec(select(User).where(User.username == "sg_me")).one()
+        sug = friends.suggestions(s, u)
+    names = [x["user"].username for x in sug]
+    assert names[0] == "sg_other" and sug[0]["why"] == "dm"            # DMs first
+    assert "sg_same" in names and all(x["user"].theme == "victorian" for x in sug if x["why"] == "world")
+    assert "sg_me" not in names
+    page = me.get("/").text
+    panel = page[page.index('class="friends-panel"'):]
+    assert "Suggested Friends" in panel and "🚀 Sci-Fi" in panel and "You've messaged" in panel
+    assert me.get("/friends").status_code == 200 and "Suggested Friends" in me.get("/friends").text
+    me.post("/friends/request/sg_other")
+    with Session(engine) as s:
+        u = s.exec(select(User).where(User.username == "sg_me")).one()
+        assert "sg_other" not in [x["user"].username for x in friends.suggestions(s, u)]   # pending: not suggested

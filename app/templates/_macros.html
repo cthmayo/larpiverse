@@ -41,3 +41,25 @@
     </div>
   </li>
 {%- endmacro %}
+
+{% macro user_chip(u, themes, show_world=True) -%}
+<a class="friend-chip" href="/u/{{ u.username }}">
+  <span class="friend-avatar" aria-hidden="true">{{ u.username[:1]|upper }}</span>
+  <span class="friend-name">{{ u.username }}</span>
+  {%- if show_world %}<span class="friend-world" title="{{ themes[u.theme].name }}">{{ themes[u.theme].emoji }} {{ themes[u.theme].name }}</span>{% endif %}
+</a>
+{%- endmacro %}
+
+{% macro friend_button(other, relation, next) -%}
+{%- if relation == "none" %}
+  <form method="post" action="/friends/request/{{ other.username }}" class="inline"><input type="hidden" name="next" value="{{ next }}"><button class="btn btn-sm">+ Add friend</button></form>
+{%- elif relation == "outgoing" %}
+  <form method="post" action="/friends/decline/{{ other.username }}" class="inline"><input type="hidden" name="next" value="{{ next }}"><button class="btn btn-sm btn-ghost" title="Cancel request">Requested ✕</button></form>
+{%- elif relation == "incoming" %}
+  <form method="post" action="/friends/accept/{{ other.username }}" class="inline"><input type="hidden" name="next" value="{{ next }}"><button class="btn btn-sm">Accept</button></form>
+  <form method="post" action="/friends/decline/{{ other.username }}" class="inline"><input type="hidden" name="next" value="{{ next }}"><button class="btn btn-sm btn-ghost">Decline</button></form>
+{%- elif relation == "friends" %}
+  <span class="friends-tag">Friends ✓</span>
+  <a class="btn btn-sm btn-ghost" href="/friends/remove/{{ other.username }}?next={{ next|urlencode }}">Remove</a>
+{%- endif %}
+{%- endmacro %}

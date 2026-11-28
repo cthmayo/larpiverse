@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Remove friend · LARPiverse{% endblock %}
+{% block content %}
+<section class="card narrow confirm">
+  <h1>Are you sure?</h1>
+  <p>Remove <strong>{{ other.username }}</strong> ({{ themes[other.theme].emoji }} {{ themes[other.theme].name }}) from your friends? They won't be told, but you'll need to send a new request to be friends again.</p>
+  <div class="confirm-actions">
+    <form method="post" action="/friends/remove/{{ other.username }}" class="inline">
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="btn btn-danger">Yes, remove</button>
+    </form>
+    <a class="btn btn-ghost" href="{{ next }}">Cancel</a>
+  </div>
+</section>
+{% endblock %}

@@ -529,6 +529,9 @@ body[data-theme="romcom"] { --w-hit: #e0335f; --w-near: #f2a541; --w-miss: #b8a3
 body[data-theme="romcom"] .tile { border-radius: 12px; }
 body[data-theme="romcom"] .tile:not(.filled) { border-color: #f4a6bb; background: #fff; }
 
+body[data-theme="victorian"] .profile-friend-actions, body[data-theme="fantasy"] .profile-friend-actions,
+body[data-theme="romcom"] .profile-friend-actions { justify-content: center; }
+
 /* ============================== 📱 PHONES ==============================
    Same specificity as the theme rules above, so these (later) win on small screens. */
 @media (max-width: 560px) {
