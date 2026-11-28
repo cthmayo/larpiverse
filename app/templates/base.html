@@ -21,6 +21,9 @@
     </nav>
   </header>
   <main class="container">
+    {% if ephemeral_db %}
+      <p class="banner error">⚠️ No database connected (DATABASE_URL is not set). Accounts and posts are temporary and will vanish. Connect Neon Postgres in Vercel → Storage, then redeploy.</p>
+    {% endif %}
     {% if not user %}
       <p class="banner">You're viewing LARPiverse as a {{ themes[theme].name }} visitor. <a href="/register">Join</a> to pick your own world.</p>
     {% endif %}

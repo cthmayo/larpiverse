@@ -25,6 +25,9 @@ def _database_url() -> str:
 
 
 DATABASE_URL = _database_url()
+DB_KIND = "postgres" if DATABASE_URL.startswith("postgresql") else "sqlite"
+# On Vercel, SQLite lives in /tmp per serverless instance: data vanishes and differs between instances.
+DB_IS_EPHEMERAL = DB_KIND == "sqlite" and bool(os.getenv("VERCEL"))
 _connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
 engine = create_engine(DATABASE_URL, connect_args=_connect_args, pool_pre_ping=True)
 

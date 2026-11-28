@@ -20,6 +20,8 @@ from starlette.middleware.sessions import SessionMiddleware  # noqa: E402
 
 from . import auth, llm  # noqa: E402
 from .db import (  # noqa: E402
+    DB_IS_EPHEMERAL,
+    DB_KIND,
     Comment,
     CommentTranslation,
     Post,
@@ -55,8 +57,17 @@ init_db()
 
 def render(request: Request, name: str, session: Session, status_code: int = 200, **ctx):
     user = auth.current_user(request, session)
-    ctx.update(user=user, themes=THEMES, theme=(user.theme if user else DEFAULT_THEME))
+    ctx.update(user=user, themes=THEMES, theme=(user.theme if user else DEFAULT_THEME),
+               ephemeral_db=DB_IS_EPHEMERAL)
     return templates.TemplateResponse(request, name, ctx, status_code=status_code)
+
+
+@app.get("/healthz")
+def healthz():
+    """Deployment sanity check (no secrets): which DB and whether an LLM key is configured."""
+    return {"db": DB_KIND, "db_ephemeral": DB_IS_EPHEMERAL, "llm_configured": bool(os.getenv("LLM_API_KEY")),
+            "llm_model": os.getenv("LLM_MODEL", llm.DEFAULT_MODEL),
+            "secret_key_set": bool(os.getenv("SECRET_KEY"))}
 
 
 def redirect(url: str) -> RedirectResponse:
