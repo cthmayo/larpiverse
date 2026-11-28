@@ -23,6 +23,13 @@ document.addEventListener("click", async (e) => {
   }
 });
 
+// ---- Mobile ☰ menu: close when tapping anywhere else ----
+document.addEventListener("click", (e) => {
+  document.querySelectorAll("details.menu[open]").forEach((m) => {
+    if (!m.contains(e.target)) m.removeAttribute("open");
+  });
+});
+
 // ---- Submit buttons show a themed "translating…" while the LLM works ----
 document.querySelectorAll("form.translating-form").forEach((form) => {
   form.addEventListener("submit", () => {

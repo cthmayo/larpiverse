@@ -13,12 +13,19 @@
 <body data-theme="{{ theme }}">
   <div class="backdrop" aria-hidden="true"></div>
   <header class="topbar">
-    <a class="brand" href="/"><span class="brand-name">LARPiverse</span> <span class="theme-badge">{{ themes[theme].emoji }} {{ themes[theme].name }}</span></a>
+    <a class="brand" href="/"><span class="brand-name">LARPiverse</span> <span class="theme-badge">{{ themes[theme].emoji }}<span class="badge-name"> {{ themes[theme].name }}</span></span></a>
     <nav>
       {% if user %}
         <a href="/submit" class="btn">{{ ui('new_post') }}</a>
-        <a href="/settings" class="nav-user" aria-label="{{ ui_text('settings') }}">{{ user.username }}</a>
-        <form method="post" action="/logout" class="inline"><button class="link">{{ ui('log_out') }}</button></form>
+        <a href="/settings" class="nav-user desktop-only" aria-label="{{ ui_text('settings') }}">{{ user.username }}</a>
+        <form method="post" action="/logout" class="inline desktop-only"><button class="link">{{ ui('log_out') }}</button></form>
+        <details class="menu mobile-only">
+          <summary aria-label="Menu">☰</summary>
+          <div class="menu-panel">
+            <a href="/settings">{{ ui('settings') }} <span class="menu-user">({{ user.username }})</span></a>
+            <form method="post" action="/logout"><button class="link">{{ ui('log_out') }}</button></form>
+          </div>
+        </details>
       {% else %}
         <a href="/login">{{ ui('log_in') }}</a>
         <a href="/register" class="btn">{{ ui('join') }}</a>

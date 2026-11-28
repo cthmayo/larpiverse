@@ -301,5 +301,6 @@ def ui_markup(theme: str, key: str) -> Markup:
 
 
 def ui_count(theme: str, n: int) -> Markup:
-    """'3 comments' in theme, e.g. '3 hollers'."""
-    return Markup("{} ").format(n) + ui_markup(theme, "comment_one" if n == 1 else "comment_many")
+    """'3 comments' in theme, e.g. '3 hollers'. Kept on one line (never '3' / 'hollers')."""
+    word = ui_markup(theme, "comment_one" if n == 1 else "comment_many")
+    return Markup('<span class="nw">{} {}</span>').format(n, word)

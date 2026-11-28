@@ -89,10 +89,10 @@ input, textarea { font-family: var(--font-body); font-size: 1rem; padding: 8px 1
 .feed { list-style: none; padding: 0; margin: 0; }
 .post-row, .comment-row { display: flex; gap: 12px; align-items: flex-start; }
 .post-main, .comment-main { flex: 1; min-width: 0; }
-.post-title { font-family: var(--font-head); font-size: 1.1rem; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
-.post-full h1 { margin: 0 0 4px; font-size: 1.5rem; overflow-wrap: anywhere; }
+.post-title { font-family: var(--font-head); font-size: 1.1rem; font-weight: 600; color: var(--text); overflow-wrap: break-word; }
+.post-full h1 { margin: 0 0 4px; font-size: 1.5rem; overflow-wrap: break-word; }
 .meta { color: var(--muted); font-size: .85rem; font-family: var(--font-ui); }
-.text { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 6px; }
+.text { white-space: pre-wrap; overflow-wrap: break-word; hyphens: auto; margin-top: 6px; }
 
 .votebox { display: flex; flex-direction: column; align-items: center; min-width: 34px; font-family: var(--font-ui); }
 .vote { background: none; border: 0; cursor: pointer; color: var(--muted); font-size: 1rem; line-height: 1; padding: 3px; }
@@ -129,11 +129,41 @@ details.reply form, details.original { margin-top: 6px; }
   box-shadow: 0 4px 14px rgba(0,0,0,.35); pointer-events: none; max-width: 80vw; }
 .ui-pressing { -webkit-user-select: none; user-select: none; }
 
-/* ---- Phones: the wrapped top bar is tall, so let it scroll away instead of sticking ---- */
+.nw { white-space: nowrap; }
+.mobile-only { display: none; }
+
+/* ---- Mobile menu (☰) ---- */
+.menu { position: relative; }
+.menu summary { list-style: none; cursor: pointer; font-size: 1.5rem; line-height: 1; padding: 4px 8px; color: var(--topbar-link, var(--accent)); font-family: system-ui, sans-serif; }
+.menu summary::-webkit-details-marker { display: none; }
+.menu-panel { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; min-width: 190px; display: flex; flex-direction: column; gap: 12px;
+  padding: 14px 16px; background: var(--topbar-bg); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+.menu-panel a, .menu-panel button.link { font-size: 1.05rem; text-align: left; }
+.menu-user { opacity: .7; font-size: .85em; }
+
+/* ---- Phones ---- */
 @media (max-width: 560px) {
-  .topbar { position: static; padding: 8px 12px; }
-  .brand { font-size: 1.1rem; }
+  .desktop-only { display: none !important; }
+  .mobile-only { display: block; }
+  .topbar { position: static; padding: 8px 12px; row-gap: 6px; }
+  .brand { font-size: 1.15rem; }
+  .badge-name { display: none; }
+  nav { margin-left: auto; flex-wrap: nowrap; gap: 8px; }
+  nav .btn { font-size: .95rem; padding: 6px 12px; white-space: nowrap; }
   .container { padding: 0 10px 40px; margin-top: 10px; }
   .card { padding: 12px; }
-  .post-row, .comment-row { gap: 8px; }
+  .card h1 { font-size: 1.35rem; }
+  .post-row, .comment-row { gap: 6px; }
+  .post-title { font-size: 1.05rem; }
+  /* Hot / New / Top as three equal tabs instead of wrapping */
+  .sortbar { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; gap: 4px; padding: 6px; text-align: center; align-items: center; }
+  .sortbar a { padding: 4px 2px; line-height: 1.15; }
+  /* bigger tap targets for votes */
+  .votebox { min-width: 30px; }
+  .vote { padding: 6px 8px; font-size: 1.05rem; }
+  /* one world per row in the picker */
+  .theme-picker { grid-template-columns: 1fr; }
+  .comments { padding-left: 10px; }
+  .stack .btn { align-self: stretch; text-align: center; padding: 10px 14px; }
+  .banner { font-size: .85rem; }
 }

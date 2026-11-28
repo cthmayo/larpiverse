@@ -184,7 +184,8 @@ def test_ui_markup_escapes_and_carries_english():
         assert "<b>" not in html and "&lt;b&gt;" in html and 'data-en="Hot"' in html
     finally:
         ui_strings.UI["pirate"]["hot"] = orig
-    assert str(ui_strings.ui_count("caveman", 1)).startswith("1 ") and "grunt" in str(ui_strings.ui_count("caveman", 1))
+    one = str(ui_strings.ui_count("caveman", 1))
+    assert one.startswith("<span class=\"nw\">1 ") and "grunt<" in one  # number + word kept on one line
     assert "grunts" in str(ui_strings.ui_count("caveman", 3))
 
 

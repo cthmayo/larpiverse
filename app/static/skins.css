@@ -354,3 +354,33 @@ body[data-theme="caveman"] textarea { border: 2px solid #5e5750; box-shadow: ins
 body[data-theme="caveman"] .comments { border-left: 4px solid rgba(60, 50, 40, .5); }
 body[data-theme="caveman"] a:not(.btn) { color: #8a3305; }
 body[data-theme="caveman"] .topbar a:not(.btn) { color: var(--topbar-link); }
+
+/* ============================== 📱 PHONES ==============================
+   Same specificity as the theme rules above, so these (later) win on small screens. */
+@media (max-width: 560px) {
+  body[data-theme] .card h1 { font-size: 1.45rem; }
+  body[data-theme] .post-title { font-size: 1.12rem; }
+  body[data-theme="scifi"] .card h1 { font-size: 1.7rem; }
+  body[data-theme="scifi"] .post-title { font-size: 1.3rem; }
+  body[data-theme="scifi"] .brand { font-size: 1.45rem; letter-spacing: 1px; }
+  body[data-theme="scifi"] nav .btn { font-size: 1.15rem; padding: 2px 8px; }
+  body[data-theme="scifi"] .sortbar a.active { padding: 2px 4px; }
+  body[data-theme="pirate"] .card h1 { font-size: 1.6rem; }
+  body[data-theme="pirate"] .post-title { font-size: 1.25rem; }
+  body[data-theme="pirate"] .brand { font-size: 1.35rem; }
+  body[data-theme="pirate"] .brand::before { width: 24px; height: 24px; }
+  body[data-theme="pirate"] .sortbar { font-size: 1.05rem; }
+  body[data-theme="victorian"] .card h1 { font-size: 1.35rem; }
+  body[data-theme="victorian"] .card { padding: 14px 14px; }
+  body[data-theme="victorian"] .sortbar { font-size: .9rem; }
+  body[data-theme="victorian"] .brand { font-size: 1.3rem; }
+  body[data-theme="fantasy"] .card h1 { font-size: 1.3rem; }
+  body[data-theme="fantasy"] .sortbar { font-size: .85rem; }
+  body[data-theme="fantasy"] .brand { font-size: 1.2rem; }
+  body[data-theme="caveman"] .card h1 { font-size: 1.55rem; }
+  body[data-theme="caveman"] .post-title { font-size: 1.25rem; }
+  body[data-theme="caveman"] .brand { font-size: 1.4rem; }
+  body[data-theme="caveman"] .sortbar { font-size: 1rem; }
+  body[data-theme="victorian"] .post-body::first-letter,
+  body[data-theme="fantasy"] .post-body::first-letter { font-size: 2.6em; }
+}
