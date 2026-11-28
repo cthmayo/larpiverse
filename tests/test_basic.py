@@ -125,7 +125,7 @@ def test_fallback_model_used_when_main_fails(monkeypatch):
     monkeypatch.setenv("LLM_FALLBACK_MODELS", "broken-json-model, good-model")
     calls = []
 
-    def fake_call(prompt, model):
+    def fake_call(prompt, model, timeout=25):
         calls.append(model)
         if model == "main-model":
             raise RuntimeError("429 rate limit")
@@ -160,7 +160,7 @@ def test_all_models_failing_raises(monkeypatch):
     monkeypatch.setenv("LLM_API_KEY", "fake")
     monkeypatch.setenv("LLM_FALLBACK_MODELS", "")
 
-    def boom(prompt, model):
+    def boom(prompt, model, timeout=25):
         raise RuntimeError("down")
 
     monkeypatch.setattr(llm, "_call_json", boom)
@@ -332,7 +332,7 @@ def test_urls_are_hidden_from_the_llm_and_restored(monkeypatch):
     monkeypatch.setenv("LLM_FALLBACK_MODELS", "")
     seen = {}
 
-    def fake_call(prompt, model):
+    def fake_call(prompt, model, timeout=25):
         seen["prompt"] = prompt
         out = {}
         for t in THEMES:  # model keeps token 1 but "forgets" token 2 in some themes
@@ -531,3 +531,48 @@ def test_dm_inbox_order_and_load_older():
     first = re.search(r'class="msg[^"]*" id="m(\d+)"', page).group(1)
     older = me.get(f"/messages/{cid}?before={first}", headers=FETCH).json()
     assert "to x" in older["html"] and older["has_older"] is False
+
+
+def test_llm_chain_respects_time_budget(monkeypatch):
+    """A slow/overloaded provider must not hold a request past the hosting time limit (Vercel):
+    the chain shares one budget, each attempt's timeout is capped to what's left, and once the
+    budget is gone the remaining models are skipped (-> status=failed, Retry offered)."""
+    import time as _time
+    monkeypatch.setenv("LLM_API_KEY", "fake")
+    monkeypatch.setenv("LLM_MODEL", "slow-1")
+    monkeypatch.setenv("LLM_FALLBACK_MODELS", "slow-2,never-called")
+    monkeypatch.setenv("LLM_BUDGET_SECONDS", "3")
+    calls = []
+
+    def slow(prompt, model, timeout=25):
+        calls.append((model, round(timeout, 1)))
+        _time.sleep(min(timeout, 2.0))  # an overloaded provider eating most of the budget
+        raise RuntimeError("503 high demand")
+
+    monkeypatch.setattr(llm, "_call_json", slow)
+    monkeypatch.setattr(llm, "MIN_ATTEMPT_SECONDS", 1.5)
+    t0 = _time.monotonic()
+    with pytest.raises(llm.TranslationError, match="time budget"):
+        llm.translate_message("hi", ["pirate"])
+    assert _time.monotonic() - t0 < 3.5
+    assert [m for m, _ in calls] == ["slow-1"]                # ~1s left < MIN_ATTEMPT: the rest are skipped
+    assert calls[0][1] <= 3.0                                 # per-attempt timeout capped to the budget
+
+
+def test_dm_send_returns_quickly_and_saved_when_llm_fails(monkeypatch):
+    """The 'Couldn't send' bug: the message is saved before translation, so a failed/slow LLM
+    must still produce a normal 200 response (message shown untranslated, sender can Retry)."""
+    a = make_client("dm_slow_a", "pirate")
+    make_client("dm_slow_b", "victorian")
+    a.post("/messages/with/dm_slow_b", data={"body": "first"})
+    cid = _conv_id("dm_slow_a", "dm_slow_b")
+
+    def boom(*a_, **k):
+        raise llm.TranslationError("all models failed: skipped (time budget used up)")
+
+    monkeypatch.setattr(llm, "translate_message", boom)
+    r = a.post(f"/messages/{cid}", data={"body": "are you there?"}, headers=FETCH)
+    assert r.status_code == 200
+    data = r.json()
+    assert "are you there?" in data["html"] and "/retry" in data["html"]
+    assert 'data-original="are you there?"' in data["html"]   # lets the browser confirm a send it lost track of

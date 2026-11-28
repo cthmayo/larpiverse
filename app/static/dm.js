@@ -95,20 +95,37 @@
     list.appendChild(pending);
     list.querySelector(".chat-empty")?.remove();
     input.value = ""; autoGrow(); toBottom(true);
+    const knownMine = new Set([...list.querySelectorAll(".msg.mine[data-id]")].map((li) => li.dataset.id));
 
     try {
-      const res = await fetch(form.action, {
-        method: "POST",
-        headers: { "X-Requested-With": "fetch" },
-        body: new URLSearchParams({ body: text, last_day: lastDay }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || (res.status === 429 ? chat.dataset.slowDown : "Couldn't send. Try again."));
-      pending.remove();
-      appendHTML(data.html);
-      lastDay = data.day || lastDay;  // (lastId is left alone: the poll fetches anything in between, and dedupes ours)
-      setSeen(false);                 // a new message hasn't been seen yet
-      toBottom(true);
+      let res, data = {};
+      try {
+        res = await fetch(form.action, {
+          method: "POST",
+          headers: { "X-Requested-With": "fetch" },
+          body: new URLSearchParams({ body: text, last_day: lastDay }),
+        });
+        data = await res.json().catch(() => ({}));
+      } catch (_) {
+        res = null;                   // network dropped (e.g. phone switched networks mid-send)
+      }
+      if (res && res.ok && data.html) {
+        pending.remove();
+        appendHTML(data.html);
+        lastDay = data.day || lastDay; // (lastId is left alone: the poll fetches anything in between, and dedupes ours)
+        setSeen(false);                // a new message hasn't been seen yet
+        toBottom(true);
+        return;
+      }
+      if (res && res.status === 429) throw new Error(data.error || chat.dataset.slowDown);
+      if (res && res.status >= 400 && res.status < 500 && data.error) throw new Error(data.error);
+      // The server may have saved the message and then failed/timed out before answering.
+      // Check before telling the user it failed, so they don't re-send a duplicate.
+      if (await confirmSent(text, knownMine)) {
+        pending.remove(); setSeen(false); toBottom(true);
+        return;
+      }
+      throw new Error(`Couldn't send${res ? ` (${res.status})` : " (connection lost)"}. Try again.`);
     } catch (err) {
       pending.remove();
       input.value = text; autoGrow(); // give the text back so nothing is lost
@@ -117,6 +134,29 @@
       sending = false; sendBtn.disabled = false; input.focus();
     }
   });
+
+  // Did a send that "failed" actually get saved? Fetch new messages and look for a new bubble of
+  // mine with exactly this text (ignoring ones that were already on screen before sending).
+  async function confirmSent(text, knownMine) {
+    if (!convId) return false;
+    const isOurs = () => [...list.querySelectorAll(".msg.mine[data-id]")]
+      .some((li) => !knownMine.has(li.dataset.id) && li.dataset.original === text);
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (isOurs()) return true;      // a poll may already have brought it in
+      try {
+        const res = await fetch(`/messages/${convId}/poll?after=${lastId}&last_day=${encodeURIComponent(lastDay)}`,
+                                { headers: { "X-Requested-With": "fetch" } });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.html) appendHTML(data.html);
+          lastId = data.last_id; lastDay = data.last_day || lastDay;
+          if (isOurs()) return true;
+        }
+      } catch (_) { /* still offline */ }
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+    return false;
+  }
 
   // ---------- load older ----------
   olderBtn?.addEventListener("click", async () => {

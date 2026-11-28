@@ -6,7 +6,7 @@
 <li class="day-sep" data-day="{{ m.day }}"><span>{% if m.day == today %}{{ ui('today') }}{% elif (today - m.day).days == 1 %}{{ ui('yesterday') }}{% else %}{{ m.created_at.strftime("%d %b %Y") }}{% endif %}</span></li>
     {%- set ns.day = m.day %}{% set ns.prev_mine = None %}
   {%- endif %}
-<li class="msg {{ 'mine' if m.mine else 'theirs' }}{{ ' grouped' if ns.prev_mine == m.mine else '' }}" id="m{{ m.id }}" data-id="{{ m.id }}" data-day="{{ m.day }}">
+<li class="msg {{ 'mine' if m.mine else 'theirs' }}{{ ' grouped' if ns.prev_mine == m.mine else '' }}" id="m{{ m.id }}" data-id="{{ m.id }}" data-day="{{ m.day }}"{% if m.mine %} data-original="{{ m.original }}"{% endif %}>
   <div class="bubble">
     <div class="bubble-text">{{ m.text|linkify }}</div>
     {%- if m.status == "failed" %}

@@ -12,6 +12,7 @@ If no key is configured at all, a stub is used so the app still runs offline.
 import json
 import logging
 import os
+import time
 from typing import Callable, TypeVar
 
 from . import links
@@ -76,13 +77,23 @@ def models() -> list[str]:
     return [m for m in dict.fromkeys(m for m in chain if m) if _resolve(m)[2]]
 
 
-def _client(base_url: str, api_key: str):
+def budget_seconds() -> float:
+    """Total time the whole fallback chain may take for one item. Requests run synchronously on
+    Vercel, and a request killed mid-rewrite leaves a saved item but an error page for the user,
+    so we give up (status=failed, Retry offered) well before the platform's time limit."""
+    try:
+        return float(os.getenv("LLM_BUDGET_SECONDS", "8"))
+    except ValueError:
+        return 8.0
+
+
+def _client(base_url: str, api_key: str, timeout: float = 25):
     from openai import OpenAI  # imported lazily so tests/stub don't need network
 
     return OpenAI(
         api_key=api_key,
         base_url=base_url,
-        timeout=25,
+        timeout=timeout,
         max_retries=0,  # don't sit waiting out a rate limit: move straight to the next model
     )
 
@@ -91,9 +102,9 @@ def _llm_enabled() -> bool:
     return bool(models())
 
 
-def _call_json(user_prompt: str, entry: str) -> dict:
+def _call_json(user_prompt: str, entry: str, timeout: float = 25) -> dict:
     model, base_url, api_key = _resolve(entry)
-    resp = _client(base_url, api_key).chat.completions.create(
+    resp = _client(base_url, api_key, timeout).chat.completions.create(
         model=model,
         messages=[
             {"role": "system", "content": SYSTEM_PROMPT},
@@ -112,12 +123,22 @@ def _call_json(user_prompt: str, entry: str) -> dict:
     return data
 
 
+MIN_ATTEMPT_SECONDS = 1.5  # don't start a model call with less time than this left
+
+
 def _with_fallback(prompt: str, parse: Callable[[dict], T]) -> T:
-    """Try each model in turn; any API error or unusable output moves on to the next."""
+    """Try each model in turn; any API error or unusable output moves on to the next.
+    The whole chain shares one time budget (budget_seconds), so a slow/overloaded provider
+    can never hold a request past the hosting time limit."""
     errors = []
+    deadline = time.monotonic() + budget_seconds()
     for model in models():
+        remaining = deadline - time.monotonic()
+        if remaining < MIN_ATTEMPT_SECONDS:
+            errors.append(f"{model}: skipped (time budget used up)")
+            break
         try:
-            result = parse(_call_json(prompt, model))
+            result = parse(_call_json(prompt, model, timeout=min(25.0, remaining)))
             if errors:
                 log.warning("translated with fallback model %s after: %s", model, "; ".join(errors))
             return result
