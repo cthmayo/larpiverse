@@ -4,19 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}LARPiverse{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="{{ fonts_url }}">
   <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='themes.css') }}">
 </head>
 <body data-theme="{{ theme }}">
+  <div class="backdrop" aria-hidden="true"></div>
   <header class="topbar">
-    <a class="brand" href="/">LARPiverse <span class="theme-badge">{{ themes[theme].emoji }} {{ themes[theme].name }}</span></a>
+    <a class="brand" href="/"><span class="brand-name">LARPiverse</span> <span class="theme-badge">{{ themes[theme].emoji }} {{ themes[theme].name }}</span></a>
     <nav>
       {% if user %}
-        <a href="/submit" class="btn">+ New post</a>
-        <a href="/settings">{{ user.username }}</a>
-        <form method="post" action="/logout" class="inline"><button class="link">Log out</button></form>
+        <a href="/submit" class="btn">{{ ui('new_post') }}</a>
+        <a href="/settings" class="nav-user" aria-label="{{ ui_text('settings') }}">{{ user.username }}</a>
+        <form method="post" action="/logout" class="inline"><button class="link">{{ ui('log_out') }}</button></form>
       {% else %}
-        <a href="/login">Log in</a>
-        <a href="/register" class="btn">Join</a>
+        <a href="/login">{{ ui('log_in') }}</a>
+        <a href="/register" class="btn">{{ ui('join') }}</a>
       {% endif %}
     </nav>
   </header>
@@ -25,7 +30,7 @@
       <p class="banner error">⚠️ No database connected (DATABASE_URL is not set). Accounts and posts are temporary and will vanish. Connect Neon Postgres in Vercel → Storage, then redeploy.</p>
     {% endif %}
     {% if not user %}
-      <p class="banner">You're viewing LARPiverse as a {{ themes[theme].name }} visitor. <a href="/register">Join</a> to pick your own world.</p>
+      <p class="banner">{{ ui('visitor') }} <a href="/register">{{ ui('join_cta') }}</a></p>
     {% endif %}
     {% block content %}{% endblock %}
   </main>

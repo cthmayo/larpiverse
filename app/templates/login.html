@@ -2,13 +2,13 @@
 {% block title %}Log in · LARPiverse{% endblock %}
 {% block content %}
 <section class="card narrow">
-  <h1>Log in</h1>
+  <h1>{{ ui('login_heading') }}</h1>
   {% if error %}<p class="error">{{ error }}</p>{% endif %}
   <form method="post" action="/login" class="stack">
-    <label>Username <input name="username" required value="{{ username or '' }}"></label>
-    <label>Password <input type="password" name="password" required></label>
-    <button class="btn">Log in</button>
+    <label>{{ ui('username') }} <input name="username" required value="{{ username or '' }}"></label>
+    <label>{{ ui('password') }} <input type="password" name="password" required></label>
+    <button class="btn">{{ ui('log_in') }}</button>
   </form>
-  <p>New here? <a href="/register">Join</a></p>
+  <p>{{ ui('new_here') }} <a href="/register">{{ ui('join') }}</a></p>
 </section>
 {% endblock %}

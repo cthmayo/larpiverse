@@ -1,79 +1,139 @@
-/* Base look. Per-theme skins are an extension (see EXTENSIONS.md): hook onto body[data-theme]. */
+/* Base layout + default look. Each world re-skins this via variables in themes.css
+   (scoped by body[data-theme]). Keep structure here, flavour there. */
 :root {
   --bg: #f4f4f6;
   --card: #ffffff;
   --text: #1c1c22;
   --muted: #6b6b76;
   --accent: #6d4aff;
+  --accent-text: #ffffff;
   --border: #e2e2e8;
   --up: #ff5a1f;
   --down: #3b82f6;
   --warn: #9a6700;
+  --error: #d1242f;
+  --input-bg: var(--bg);
+  --topbar-bg: var(--card);
+  --font-body: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-head: var(--font-body);
+  --font-ui: var(--font-body);
+  --radius: 10px;
+  --btn-radius: 999px;
+  --tip-bg: #1c1c22;
+  --tip-text: #ffffff;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #121216; --card: #1c1c22; --text: #ececf1; --muted: #9a9aa6;
-    --border: #2e2e38; --accent: #9d86ff; --warn: #e3b341;
+    --border: #2e2e38; --accent: #9d86ff; --warn: #e3b341; --tip-bg: #ececf1; --tip-text: #1c1c22;
   }
 }
 * { box-sizing: border-box; }
-body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; font-family: var(--font-body); background: var(--bg); color: var(--text); line-height: 1.5; min-height: 100vh; }
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
 
-.topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
-  padding: 10px 16px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; }
-.brand { font-weight: 800; font-size: 1.2rem; color: var(--text); }
-.theme-badge { font-weight: 500; font-size: .85rem; color: var(--muted); margin-left: 6px; }
-nav { display: flex; align-items: center; gap: 14px; }
-.container { max-width: 760px; margin: 16px auto; padding: 0 16px; }
+/* Fixed full-screen backdrop layer (themes paint it). A real element, not background-attachment:fixed,
+   so it also works on iOS Safari. */
+.backdrop { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
 
-.card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; }
-.narrow { max-width: 440px; margin: 24px auto; }
-.banner { background: var(--card); border: 1px dashed var(--border); border-radius: 8px; padding: 8px 12px; font-size: .9rem; }
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 8px 12px; flex-wrap: wrap;
+  padding: 10px 16px; background: var(--topbar-bg); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; }
+.topbar { color: var(--topbar-text, var(--text)); }
+.topbar a, .topbar button.link { color: var(--topbar-link, var(--accent)); }
+.topbar .btn { color: var(--accent-text); }
+.brand { font-family: var(--font-head); font-weight: 800; font-size: 1.25rem; color: var(--topbar-text, var(--text)) !important; }
+.brand:hover { text-decoration: none; }
+.theme-badge { font-family: var(--font-ui); font-weight: 500; font-size: .8rem; color: var(--topbar-muted, var(--muted)); margin-left: 4px; white-space: nowrap; }
+nav { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; font-family: var(--font-ui); }
+.container { max-width: 760px; margin: 16px auto; padding: 0 16px 48px; }
 
-.btn { display: inline-block; background: var(--accent); color: #fff; border: 0; border-radius: 999px; padding: 6px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 14px; }
+.narrow { max-width: 460px; margin: 24px auto; }
+.banner { background: var(--card); border: 1px dashed var(--border); border-radius: var(--radius); padding: 8px 12px; font-size: .9rem; }
+h1, h2, h3 { font-family: var(--font-head); line-height: 1.2; }
+.card h1 { margin: 0 0 8px; font-size: 1.5rem; }
+
+.btn { display: inline-block; background: var(--accent); color: var(--accent-text); border: 0; border-radius: var(--btn-radius);
+  padding: 6px 14px; font-family: var(--font-ui); font-size: 1rem; font-weight: 600; cursor: pointer; }
 .btn:hover { text-decoration: none; filter: brightness(1.1); }
 .btn:disabled { opacity: .6; cursor: wait; }
 button.link { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; }
 form.inline { display: inline; }
 
 .stack { display: flex; flex-direction: column; gap: 10px; }
-.stack label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
-input, textarea { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); width: 100%; }
+.stack label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-family: var(--font-ui); }
+input, textarea { font-family: var(--font-body); font-size: 1rem; padding: 8px 10px; border-radius: calc(var(--radius) * .8);
+  border: 1px solid var(--border); background: var(--input-bg); color: var(--text); width: 100%; }
 .stack .btn { align-self: flex-start; }
 
-.theme-picker { border: 1px solid var(--border); border-radius: 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; padding: 10px; }
-.theme-picker legend { font-weight: 600; padding: 0 4px; }
-.theme-option { display: flex; align-items: center; gap: 6px; font-weight: 500 !important; flex-direction: row !important; cursor: pointer; }
-.theme-option input { width: auto; }
+.theme-picker { border: 1px solid var(--border); border-radius: var(--radius); display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; padding: 10px; margin: 0; }
+.theme-picker legend { font-weight: 600; padding: 0 4px; font-family: var(--font-ui); }
+.theme-option { display: flex !important; align-items: center; gap: 6px; flex-direction: row !important; cursor: pointer;
+  padding: 8px 10px; border-radius: 8px; border: 2px solid transparent; font-weight: 500 !important; }
+.theme-option:has(input:checked) { outline: 3px solid var(--accent); outline-offset: 1px; }
+.theme-option input { width: auto; margin: 0; }
+/* Each picker option previews its own world */
+.theme-option[data-preview="scifi"] { background: #020a02; color: #33ff66; font-family: "VT323", monospace; font-size: 1.25rem; }
+.theme-option[data-preview="pirate"] { background: #e9d3a3; color: #4a2a10; font-family: "Pirata One", cursive; font-size: 1.2rem; }
+.theme-option[data-preview="victorian"] { background: #f3ead6; color: #3b2316; font-family: "IM Fell English SC", serif; font-size: 1.1rem; }
+.theme-option[data-preview="fantasy"] { background: #e8d9b0; color: #3d2a12; font-family: "Cinzel", serif; font-weight: 700 !important; }
+.theme-option[data-preview="caveman"] { background: #8a8580; color: #f2ece2; font-family: "Rubik Dirt", sans-serif; font-size: 1.15rem; }
 
-.sortbar { display: flex; gap: 14px; margin-bottom: 10px; }
+.sortbar { display: flex; width: fit-content; max-width: 100%; gap: 6px 18px; margin-bottom: 12px; flex-wrap: wrap; font-family: var(--font-ui);
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 14px; }
 .sortbar a { color: var(--muted); font-weight: 600; }
 .sortbar a.active { color: var(--text); border-bottom: 2px solid var(--accent); }
 
 .feed { list-style: none; padding: 0; margin: 0; }
 .post-row, .comment-row { display: flex; gap: 12px; align-items: flex-start; }
 .post-main, .comment-main { flex: 1; min-width: 0; }
-.post-title { font-size: 1.05rem; font-weight: 600; color: var(--text); }
-.post-full h1 { margin: 0 0 4px; font-size: 1.4rem; }
-.meta { color: var(--muted); font-size: .85rem; }
+.post-title { font-family: var(--font-head); font-size: 1.1rem; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.post-full h1 { margin: 0 0 4px; font-size: 1.5rem; overflow-wrap: anywhere; }
+.meta { color: var(--muted); font-size: .85rem; font-family: var(--font-ui); }
 .text { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 6px; }
 
-.votebox { display: flex; flex-direction: column; align-items: center; min-width: 32px; }
-.vote { background: none; border: 0; cursor: pointer; color: var(--muted); font-size: 1rem; line-height: 1; padding: 2px; }
+.votebox { display: flex; flex-direction: column; align-items: center; min-width: 34px; font-family: var(--font-ui); }
+.vote { background: none; border: 0; cursor: pointer; color: var(--muted); font-size: 1rem; line-height: 1; padding: 3px; }
 .vote:disabled { cursor: default; opacity: .5; }
 .vote.up.active { color: var(--up); }
 .vote.down.active { color: var(--down); }
-.score { font-weight: 700; font-size: .9rem; }
+.score { font-weight: 700; font-size: .95rem; }
 
-.comments { list-style: none; padding-left: 18px; margin: 8px 0 0; border-left: 2px solid var(--border); }
+.comments { list-style: none; padding-left: 16px; margin: 8px 0 0; border-left: 2px solid var(--border); }
 .comments.root { padding-left: 0; border-left: 0; margin-top: 16px; }
-.comment { margin: 10px 0; }
-details summary { cursor: pointer; color: var(--muted); font-size: .85rem; }
+.comment { margin: 12px 0; }
+details summary { cursor: pointer; color: var(--muted); font-size: .85rem; font-family: var(--font-ui); }
 details.reply form, details.original { margin-top: 6px; }
 .original h3 { margin: 6px 0 0; font-size: 1rem; }
 
-.error { color: #d1242f; font-weight: 600; }
+.error { color: var(--error); font-weight: 600; }
 .warn { color: var(--warn); font-size: .85rem; }
 .empty { color: var(--muted); }
+
+/* ---- Themed UI words: English on hover (desktop) / long-press (touch, see app.js) ---- */
+.ui { position: relative; -webkit-touch-callout: none; }
+@media (hover: hover) {
+  .ui[data-en]:hover::after {
+    content: attr(data-en);
+    position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%);
+    background: var(--tip-bg); color: var(--tip-text);
+    font: 500 .78rem/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: 0; text-transform: none;
+    text-shadow: none; white-space: nowrap; padding: 4px 8px; border-radius: 6px; z-index: 50; pointer-events: none;
+    box-shadow: 0 2px 8px rgba(0,0,0,.3);
+  }
+}
+.ui-tip { position: fixed; z-index: 100; background: var(--tip-bg); color: var(--tip-text);
+  font: 500 .85rem/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 6px 10px; border-radius: 8px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.35); pointer-events: none; max-width: 80vw; }
+.ui-pressing { -webkit-user-select: none; user-select: none; }
+
+/* ---- Phones: the wrapped top bar is tall, so let it scroll away instead of sticking ---- */
+@media (max-width: 560px) {
+  .topbar { position: static; padding: 8px 12px; }
+  .brand { font-size: 1.1rem; }
+  .container { padding: 0 10px 40px; margin-top: 10px; }
+  .card { padding: 12px; }
+  .post-row, .comment-row { gap: 8px; }
+}

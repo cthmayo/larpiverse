@@ -3,21 +3,21 @@
 {% block content %}
 <div class="sortbar">
   {% for s in ["hot", "new", "top"] %}
-    <a href="/?sort={{ s }}" class="{% if sort == s %}active{% endif %}">{{ s|capitalize }}</a>
+    <a href="/?sort={{ s }}" class="{% if sort == s %}active{% endif %}">{{ ui(s) }}</a>
   {% endfor %}
 </div>
 
 {% if not posts %}
-  <p class="empty">No posts yet. {% if user %}<a href="/submit">Write the first one.</a>{% endif %}</p>
+  <p class="empty card">{{ ui('no_posts') }} {% if user %}<a href="/submit">{{ ui('write_first') }}</a>{% endif %}</p>
 {% endif %}
 
 <ul class="feed">
 {% for p in posts %}
   <li class="card post-row">
-    {{ votebox("post", p, user) }}
+    {{ votebox("post", p, user, ui_text) }}
     <div class="post-main">
       <a class="post-title" href="/p/{{ p.id }}">{{ p.title }}</a>
-      <div class="meta">by {{ p.author.username }} · {{ p.created_at.strftime("%d %b %H:%M") }} · <a href="/p/{{ p.id }}">{{ p.comments }} comment{{ "" if p.comments == 1 else "s" }}</a></div>
+      <div class="meta">{{ ui('by') }} {{ p.author.username }} · {{ p.created_at.strftime("%d %b %H:%M") }} · <a href="/p/{{ p.id }}">{{ ui_count(p.comments) }}</a></div>
     </div>
   </li>
 {% endfor %}

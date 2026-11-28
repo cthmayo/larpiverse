@@ -2,15 +2,15 @@
 {% block title %}Join · LARPiverse{% endblock %}
 {% block content %}
 <section class="card narrow">
-  <h1>Join the LARPiverse</h1>
+  <h1>{{ ui('join_heading') }}</h1>
   {% if error %}<p class="error">{{ error }}</p>{% endif %}
   <form method="post" action="/register" class="stack">
-    <label>Username <input name="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9_]+" value="{{ username or '' }}"></label>
-    <label>Password <input type="password" name="password" required minlength="6"></label>
+    <label>{{ ui('username') }} <input name="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9_]+" value="{{ username or '' }}"></label>
+    <label>{{ ui('password') }} <input type="password" name="password" required minlength="6"></label>
     {% set selected = theme %}
     {% include "_theme_picker.html" %}
-    <button class="btn">Create account</button>
+    <button class="btn">{{ ui('create_account') }}</button>
   </form>
-  <p>Already have an account? <a href="/login">Log in</a></p>
+  <p>{{ ui('have_account') }} <a href="/login">{{ ui('log_in') }}</a></p>
 </section>
 {% endblock %}

@@ -25,9 +25,11 @@ app/main.py      routes + translation orchestration (run_post_translation / run_
 app/db.py        engine + models: User, Post, PostTranslation, Comment, CommentTranslation, Vote
 app/auth.py      hashing + session helpers
 app/llm.py       translate_post / translate_comment: ONE call returns JSON for all themes
-app/themes.py    THEMES dict (key -> name, emoji, style guide). Add a theme = add an entry.
+app/themes.py    THEMES dict (key -> name, emoji, LLM style guide, Google Fonts query)
+app/ui_strings.py  themed UI words per theme + UI_EN (English); ui()/ui_text()/ui_count() in templates
 app/templates/   Jinja templates (_macros.html has votebox + status note)
-app/static/      style.css (body[data-theme] hook for future skins), app.js
+app/static/      style.css (layout + variables), themes.css (one skin per world), app.js (votes, long-press tooltips),
+                 themes/ (public-domain background paintings, see CREDITS.md)
 tests/           pytest; stub LLM (no key) + monkeypatched failures
 ```
 
@@ -54,6 +56,12 @@ copy .env.example .env          # add a Groq key
 uvicorn app.main:app --reload   # http://127.0.0.1:8000
 pytest -q                       # LIVE_LLM_KEY=<key> pytest -s -k live  to try the real LLM
 ```
+
+## Theme look & UI words
+- Each world's look is a block in `app/static/themes.css` scoped by `body[data-theme="<key>"]`. It overrides the CSS variables in `style.css` (colours, `--font-*`, `--radius`, `--topbar-*`, `--tip-*`) and paints `.backdrop`, a fixed full-screen element. Don't use `background-attachment: fixed`, because it breaks on iOS. Worlds use fixed palettes and ignore OS dark mode.
+- UI words: never hard-code English in templates. Use `{{ ui('key') }}`, which renders the themed word in `<span class="ui" data-en="English">`. Use `{{ ui_text('key') }}` for attributes like placeholder/title, and `{{ ui_count(n) }}` for "3 comments". Every key in `UI_EN` must exist for every theme (a test enforces this). Desktop shows the English on hover (CSS `::after`, only on `hover: hover` devices). Phones show it on a **long-press** (app.js), which suppresses the click that follows.
+- **Adding a world** = a `THEMES` entry (name, emoji, style, fonts) + a `UI[theme]` dict + a `themes.css` block + a preview swatch in style.css (`.theme-option[data-preview=…]`).
+- Screenshot every world after visual changes: Playwright is a dev-only tool here (installed in .venv, not in requirements.txt).
 
 ## Conventions
 - Keep the basic loop working at all times (sign up, post, see it rewritten, comment, vote). It's a hackathon, so demo-ability wins.

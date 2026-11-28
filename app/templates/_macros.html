@@ -1,21 +1,23 @@
-{% macro votebox(type, item, user) -%}
+{% macro votebox(type, item, user, ui_text) -%}
 <div class="votebox" data-type="{{ type }}" data-id="{{ item.id }}">
-  <button class="vote up {% if item.my_vote == 1 %}active{% endif %}" data-value="1" {% if not user %}disabled title="Log in to vote"{% endif %} aria-label="Upvote">▲</button>
+  <button class="vote up {% if item.my_vote == 1 %}active{% endif %}" data-value="1" {% if not user %}disabled{% endif %}
+    title="{{ ui_text('upvote') if user else ui_text('vote_login') }}" aria-label="Upvote"><span class="arrow">▲</span></button>
   <span class="score">{{ item.score }}</span>
-  <button class="vote down {% if item.my_vote == -1 %}active{% endif %}" data-value="-1" {% if not user %}disabled title="Log in to vote"{% endif %} aria-label="Downvote">▼</button>
+  <button class="vote down {% if item.my_vote == -1 %}active{% endif %}" data-value="-1" {% if not user %}disabled{% endif %}
+    title="{{ ui_text('downvote') if user else ui_text('vote_login') }}" aria-label="Downvote"><span class="arrow">▼</span></button>
 </div>
 {%- endmacro %}
 
-{% macro status_note(item, user, retry_url) -%}
+{% macro status_note(item, user, retry_url, ui) -%}
   {% if item.status == "failed" %}
-    <p class="warn">The translation spell fizzled, so this is shown untranslated.
+    <p class="warn">{{ ui('translation_failed') }}
     {% if user and user.id == item.author.id %}
-      <form method="post" action="{{ retry_url }}" class="inline"><button class="link">Retry translation</button></form>
+      <form method="post" action="{{ retry_url }}" class="inline"><button class="link">{{ ui('retry') }}</button></form>
     {% endif %}</p>
   {% elif not item.translated and item.status != "pending" %}
-    <p class="warn">Not yet translated into this world.
+    <p class="warn">{{ ui('not_translated') }}
     {% if user and user.id == item.author.id %}
-      <form method="post" action="{{ retry_url }}" class="inline"><button class="link">Translate now</button></form>
+      <form method="post" action="{{ retry_url }}" class="inline"><button class="link">{{ ui('translate_now') }}</button></form>
     {% endif %}</p>
   {% endif %}
 {%- endmacro %}

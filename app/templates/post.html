@@ -5,21 +5,21 @@
 {% macro comment_tree(c, user, post_id) -%}
 <li class="comment" id="c{{ c.id }}">
   <div class="comment-row">
-    {{ votebox("comment", c, user) }}
+    {{ votebox("comment", c, user, ui_text) }}
     <div class="comment-main">
       <div class="meta">{{ c.author.username }} · {{ c.created_at.strftime("%d %b %H:%M") }}</div>
       <div class="text">{{ c.body }}</div>
-      {{ status_note(c, user, "/c/" ~ c.id ~ "/retry") }}
+      {{ status_note(c, user, "/c/" ~ c.id ~ "/retry", ui) }}
       {% if user and user.id == c.author.id and c.translated %}
-        <details class="original"><summary>Show original</summary><div class="text">{{ c.original_body }}</div></details>
+        <details class="original"><summary>{{ ui('show_original') }}</summary><div class="text">{{ c.original_body }}</div></details>
       {% endif %}
       {% if user %}
         <details class="reply">
-          <summary>Reply</summary>
-          <form method="post" action="/p/{{ post_id }}/comment" class="stack translating-form">
+          <summary>{{ ui('reply') }}</summary>
+          <form method="post" action="/p/{{ post_id }}/comment" class="stack translating-form" data-translating="{{ ui_text('translating') }}">
             <input type="hidden" name="parent_id" value="{{ c.id }}">
-            <textarea name="body" rows="3" maxlength="2000" required></textarea>
-            <button class="btn">Reply</button>
+            <textarea name="body" rows="3" maxlength="2000" required placeholder="{{ ui_text('add_comment') }}"></textarea>
+            <button class="btn">{{ ui('reply') }}</button>
           </form>
         </details>
       {% endif %}
@@ -34,15 +34,15 @@
 {% block content %}
 <article class="card post-full">
   <div class="post-row">
-    {{ votebox("post", post, user) }}
+    {{ votebox("post", post, user, ui_text) }}
     <div class="post-main">
       <h1>{{ post.title }}</h1>
-      <div class="meta">by {{ post.author.username }} · {{ post.created_at.strftime("%d %b %Y %H:%M") }}</div>
-      {% if post.body %}<div class="text">{{ post.body }}</div>{% endif %}
-      {{ status_note(post, user, "/p/" ~ post.id ~ "/retry") }}
+      <div class="meta">{{ ui('by') }} {{ post.author.username }} · {{ post.created_at.strftime("%d %b %Y %H:%M") }}</div>
+      {% if post.body %}<div class="text post-body">{{ post.body }}</div>{% endif %}
+      {{ status_note(post, user, "/p/" ~ post.id ~ "/retry", ui) }}
       {% if user and user.id == post.author.id and post.translated %}
         <details class="original">
-          <summary>Show original (only you can see this)</summary>
+          <summary>{{ ui('show_original_author') }}</summary>
           <h3>{{ post.original_title }}</h3>
           {% if post.original_body %}<div class="text">{{ post.original_body }}</div>{% endif %}
         </details>
@@ -53,18 +53,18 @@
 
 <section class="card">
   {% if user %}
-    <form method="post" action="/p/{{ post.id }}/comment" class="stack translating-form">
-      <textarea name="body" rows="3" maxlength="2000" placeholder="Add a comment…" required></textarea>
-      <button class="btn">Comment</button>
+    <form method="post" action="/p/{{ post.id }}/comment" class="stack translating-form" data-translating="{{ ui_text('translating') }}">
+      <textarea name="body" rows="3" maxlength="2000" placeholder="{{ ui_text('add_comment') }}" required></textarea>
+      <button class="btn">{{ ui('comment_button') }}</button>
     </form>
   {% else %}
-    <p><a href="/login">Log in</a> to comment.</p>
+    <p><a href="/login">{{ ui('log_in') }}</a> {{ ui('to_comment') }}</p>
   {% endif %}
 
   {% if comments %}
     <ul class="comments root">{% for c in comments %}{{ comment_tree(c, user, post.id) }}{% endfor %}</ul>
   {% else %}
-    <p class="empty">No comments yet.</p>
+    <p class="empty">{{ ui('no_comments') }}</p>
   {% endif %}
 </section>
 {% endblock %}

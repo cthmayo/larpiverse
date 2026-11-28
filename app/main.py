@@ -31,7 +31,8 @@ from .db import (  # noqa: E402
     get_session,
     init_db,
 )
-from .themes import DEFAULT_THEME, THEMES, is_valid  # noqa: E402
+from .themes import DEFAULT_THEME, THEMES, fonts_url, is_valid  # noqa: E402
+from .ui_strings import ui_count, ui_markup, ui_text  # noqa: E402
 
 log = logging.getLogger("larpiverse")
 BASE_DIR = Path(__file__).parent
@@ -57,8 +58,15 @@ init_db()
 
 def render(request: Request, name: str, session: Session, status_code: int = 200, **ctx):
     user = auth.current_user(request, session)
-    ctx.update(user=user, themes=THEMES, theme=(user.theme if user else DEFAULT_THEME),
-               ephemeral_db=DB_IS_EPHEMERAL)
+    theme = user.theme if user else DEFAULT_THEME
+    ctx.update(
+        user=user, themes=THEMES, theme=theme, ephemeral_db=DB_IS_EPHEMERAL,
+        ui=lambda key: ui_markup(theme, key),
+        ui_text=lambda key: ui_text(theme, key),
+        ui_count=lambda n: ui_count(theme, n),
+        # The theme picker previews every world in its own fonts, so those pages load all of them.
+        fonts_url=fonts_url(THEMES if ctx.get("all_fonts") else [theme]),
+    )
     return templates.TemplateResponse(request, name, ctx, status_code=status_code)
 
 
@@ -204,7 +212,7 @@ def post_view(post: Post, tr: PostTranslation | None, author: User, score: int, 
 
 @app.get("/register", response_class=HTMLResponse)
 def register_form(request: Request, session: Session = Depends(get_session)):
-    return render(request, "register.html", session)
+    return render(request, "register.html", session, all_fonts=True)
 
 
 @app.post("/register")
@@ -226,7 +234,8 @@ def register(
     elif session.exec(select(User).where(func.lower(User.username) == username.lower())).first():
         error = "That username is taken."
     if error:
-        return render(request, "register.html", session, status_code=400, error=error, username=username)
+        return render(request, "register.html", session, status_code=400, error=error, username=username,
+                      all_fonts=True)
 
     user = User(username=username, password_hash=auth.hash_password(password), theme=theme)
     session.add(user)
@@ -266,7 +275,7 @@ def logout(request: Request):
 def settings_form(request: Request, session: Session = Depends(get_session)):
     if auth.current_user(request, session) is None:
         return redirect("/login")
-    return render(request, "settings.html", session)
+    return render(request, "settings.html", session, all_fonts=True)
 
 
 @app.post("/settings")

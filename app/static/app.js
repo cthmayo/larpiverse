@@ -1,4 +1,6 @@
-// Voting + "translating…" button state. No framework.
+// Voting, "translating…" button state, and long-press English tooltips. No framework.
+
+// ---- Voting ----
 document.addEventListener("click", async (e) => {
   const btn = e.target.closest("button.vote");
   if (!btn || btn.disabled) return;
@@ -21,9 +23,93 @@ document.addEventListener("click", async (e) => {
   }
 });
 
+// ---- Submit buttons show a themed "translating…" while the LLM works ----
 document.querySelectorAll("form.translating-form").forEach((form) => {
   form.addEventListener("submit", () => {
     const b = form.querySelector("button");
-    if (b) { b.disabled = true; b.textContent = "Translating across worlds…"; }
+    if (b) { b.disabled = true; b.textContent = form.dataset.translating || "Translating across worlds…"; }
   });
 });
+
+// ---- Long-press a themed word (touch screens) to see the English ----
+(() => {
+  const HOLD_MS = 450, MOVE_TOLERANCE = 10, SHOW_MS = 1800;
+  let timer = null, startX = 0, startY = 0, target = null, suppressClick = false, tip = null, hideTimer = null;
+
+  function hideTip() {
+    if (tip) { tip.remove(); tip = null; }
+    clearTimeout(hideTimer);
+  }
+
+  function showTip(el) {
+    hideTip();
+    tip = document.createElement("div");
+    tip.className = "ui-tip";
+    tip.setAttribute("role", "tooltip");
+    tip.textContent = el.dataset.en;
+    document.body.appendChild(tip);
+    const r = el.getBoundingClientRect(), t = tip.getBoundingClientRect();
+    let left = r.left + r.width / 2 - t.width / 2;
+    left = Math.max(8, Math.min(left, window.innerWidth - t.width - 8));
+    let top = r.top - t.height - 8;
+    if (top < 8) top = r.bottom + 8;
+    tip.style.left = `${left}px`;
+    tip.style.top = `${top}px`;
+    if (navigator.vibrate) navigator.vibrate(10);
+  }
+
+  function cancel() {
+    clearTimeout(timer);
+    timer = null;
+    if (target) target.classList.remove("ui-pressing");
+    target = null;
+  }
+
+  document.addEventListener("touchstart", (e) => {
+    const el = e.target.closest(".ui[data-en]");
+    if (!el || e.touches.length !== 1) return;
+    cancel();
+    target = el;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    el.classList.add("ui-pressing");
+    timer = setTimeout(() => {
+      timer = null;
+      suppressClick = true;  // the tap that ends this press must not follow the link / press the button
+      showTip(el);
+    }, HOLD_MS);
+  }, { passive: true });
+
+  document.addEventListener("touchmove", (e) => {
+    if (!timer) return;
+    const t = e.touches[0];
+    if (Math.abs(t.clientX - startX) > MOVE_TOLERANCE || Math.abs(t.clientY - startY) > MOVE_TOLERANCE) cancel();
+  }, { passive: true });
+
+  document.addEventListener("touchend", (e) => {
+    const wasLongPress = suppressClick;
+    cancel();
+    if (wasLongPress) {
+      e.preventDefault();  // stops the synthetic click on most browsers…
+      hideTimer = setTimeout(hideTip, SHOW_MS);
+      setTimeout(() => { suppressClick = false; }, 400);  // never swallow a later, genuine tap
+    }
+  });
+  document.addEventListener("touchcancel", cancel);
+
+  // …and this catches it everywhere else.
+  document.addEventListener("click", (e) => {
+    if (suppressClick) {
+      suppressClick = false;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  }, true);
+
+  // Long-press would otherwise open the browser's own context menu on links.
+  document.addEventListener("contextmenu", (e) => {
+    if (e.target.closest(".ui[data-en]") && (timer || tip)) e.preventDefault();
+  });
+
+  window.addEventListener("scroll", hideTip, { passive: true });
+})();

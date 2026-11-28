@@ -1,10 +1,13 @@
 """Theme definitions. Add a theme by adding one entry to THEMES.
 
 `style` is fed to the LLM as the style guide for that world.
+`fonts` is the Google Fonts css2 query for that world's look (see app/static/themes.css).
+Themed UI words live in app/ui_strings.py.
 """
 
 THEMES: dict[str, dict[str, str]] = {
     "scifi": {
+        "fonts": "family=VT323&family=Share+Tech+Mono",
         "name": "Sci-Fi",
         "emoji": "🚀",
         "style": (
@@ -15,6 +18,7 @@ THEMES: dict[str, dict[str, str]] = {
         ),
     },
     "pirate": {
+        "fonts": "family=Pirata+One&family=Kalam:wght@400;700",
         "name": "Pirate",
         "emoji": "🏴‍☠️",
         "style": (
@@ -25,6 +29,7 @@ THEMES: dict[str, dict[str, str]] = {
         ),
     },
     "victorian": {
+        "fonts": "family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&family=EB+Garamond:ital,wght@0,400;0,600;1,400",
         "name": "Victorian",
         "emoji": "🎩",
         "style": (
@@ -35,6 +40,7 @@ THEMES: dict[str, dict[str, str]] = {
         ),
     },
     "fantasy": {
+        "fonts": "family=Cinzel+Decorative:wght@700&family=Cinzel:wght@500;700&family=EB+Garamond:ital,wght@0,400;0,600;1,400",
         "name": "High Fantasy",
         "emoji": "🐉",
         "style": (
@@ -45,6 +51,7 @@ THEMES: dict[str, dict[str, str]] = {
         ),
     },
     "caveman": {
+        "fonts": "family=Rubik+Dirt&family=Rubik:wght@500;700",
         "name": "Caveman",
         "emoji": "🦴",
         "style": (
@@ -61,3 +68,8 @@ DEFAULT_THEME = "fantasy"
 
 def is_valid(theme: str) -> bool:
     return theme in THEMES
+
+
+def fonts_url(keys) -> str:
+    """Google Fonts stylesheet URL for the given theme keys."""
+    return "https://fonts.googleapis.com/css2?" + "&".join(THEMES[k]["fonts"] for k in keys) + "&display=swap"

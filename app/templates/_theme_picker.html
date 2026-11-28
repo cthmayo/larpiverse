@@ -1,9 +1,9 @@
 <fieldset class="theme-picker">
-  <legend>Choose your world</legend>
+  <legend>{{ ui('choose_world') }}</legend>
   {% for key, t in themes.items() %}
-    <label class="theme-option">
+    <label class="theme-option" data-preview="{{ key }}">
       <input type="radio" name="theme" value="{{ key }}" {% if key == selected %}checked{% endif %} required>
-      <span class="emoji">{{ t.emoji }}</span> {{ t.name }}
+      <span class="emoji">{{ t.emoji }}</span> <span class="preview-name">{{ t.name }}</span>
     </label>
   {% endfor %}
 </fieldset>

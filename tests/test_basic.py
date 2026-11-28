@@ -64,8 +64,9 @@ def test_post_shown_in_each_users_theme():
     assert "[Pirate] Hello world" in pirate.get(url).text
     page = caveman.get(url).text
     assert "[Caveman] Hello world" in page
-    assert "Show original" not in page  # only the author sees the original
-    assert "Show original" in pirate.get(url).text
+    assert 'class="original"' not in page  # only the author sees the original
+    author_page = pirate.get(url).text
+    assert 'class="original"' in author_page and "My first post" in author_page
 
 
 def test_comments_get_post_context(monkeypatch):
@@ -91,7 +92,7 @@ def test_translation_failure_marks_failed_and_retry(monkeypatch):
     monkeypatch.setattr(llm, "translate_post", boom)
     url = c.post("/submit", data={"title": "Oops", "body": "x"}, follow_redirects=False).headers["location"]
     page = c.get(url).text
-    assert "Retry translation" in page and "Oops" in page
+    assert 'action="/p/' in page and "/retry" in page and "Oops" in page
     monkeypatch.undo()
     c.post(f"{url}/retry")
     assert "[High Fantasy] Oops" in c.get(url).text
@@ -165,6 +166,39 @@ def test_all_models_failing_raises(monkeypatch):
     monkeypatch.setattr(llm, "_call_json", boom)
     with pytest.raises(llm.TranslationError, match="all models failed"):
         llm.translate_comment("hi", {})
+
+
+def test_every_theme_has_every_ui_string():
+    from app.ui_strings import UI, UI_EN
+    for theme in THEMES:
+        missing = set(UI_EN) - set(UI[theme])
+        assert not missing, f"{theme} missing {missing}"
+        assert all(UI[theme][k].strip() for k in UI_EN)
+
+
+def test_ui_markup_escapes_and_carries_english():
+    from app import ui_strings
+    ui_strings.UI["pirate"]["hot"], orig = "<b>x</b>", ui_strings.UI["pirate"]["hot"]
+    try:
+        html = str(ui_strings.ui_markup("pirate", "hot"))
+        assert "<b>" not in html and "&lt;b&gt;" in html and 'data-en="Hot"' in html
+    finally:
+        ui_strings.UI["pirate"]["hot"] = orig
+    assert str(ui_strings.ui_count("caveman", 1)).startswith("1 ") and "grunt" in str(ui_strings.ui_count("caveman", 1))
+    assert "grunts" in str(ui_strings.ui_count("caveman", 3))
+
+
+def test_each_world_renders_its_own_words_and_fonts():
+    from app.ui_strings import UI
+    for theme in THEMES:
+        c = make_client(f"look_{theme}", theme)
+        url = c.post("/submit", data={"title": "Look", "body": "Body text"}, follow_redirects=False).headers["location"]
+        for page in (c.get("/").text, c.get(url).text):
+            assert f'data-theme="{theme}"' in page
+            assert UI[theme]["log_out"] in page and 'data-en="Log out"' in page
+            assert THEMES[theme]["fonts"].split("&")[0] in page  # this world's Google Font is loaded
+        assert UI[theme]["hot"] in c.get("/").text
+    assert all(THEMES[t]["fonts"].split("&")[0] in c.get("/settings").text for t in THEMES)  # picker previews
 
 
 @pytest.mark.skipif(not os.getenv("LIVE_LLM_KEY"), reason="set LIVE_LLM_KEY to hit the real LLM")
