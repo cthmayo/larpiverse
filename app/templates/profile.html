@@ -41,6 +41,19 @@
   {% endif %}
 </section>
 
+{% from "_badge.html" import medal with context %}
+<section class="card badge-case">
+  <h2>{{ ui('badges_heading') }} <span class="fp-count">{{ owner_badges|length }}</span></h2>
+  {% if owner_badges %}
+    <ul class="badge-grid">
+      {% for b in owner_badges %}<li title="{{ b.name }}: {{ b.blurb }}">{{ medal(b) }}<span class="badge-name">{{ b.name }}</span></li>{% endfor %}
+    </ul>
+  {% else %}
+    <p class="empty">{{ ui('badges_empty') }}</p>
+  {% endif %}
+  {% if is_owner %}<p class="meta"><a href="/shop">{{ themes[theme].coin_icon }} {{ ui('act_shop') }} →</a></p>{% endif %}
+</section>
+
 <section class="card profile-friends">
   <h2>Friends <span class="fp-count">{{ owner_friends|length }}</span></h2>
   {% if owner_friends %}

@@ -21,7 +21,7 @@ from sqlalchemy import func  # noqa: E402
 from sqlmodel import Session, select  # noqa: E402
 from starlette.middleware.sessions import SessionMiddleware  # noqa: E402
 
-from . import auth, chain, coins, dms, friends, illion, lazy, links, llm, reels, stats, wordgame  # noqa: E402
+from . import auth, badges, chain, coins, dms, friends, illion, lazy, links, llm, reels, stats, wordgame  # noqa: E402
 from .db import (  # noqa: E402
     DB_IS_EPHEMERAL,
     DB_KIND,
@@ -88,7 +88,15 @@ def render(request: Request, name: str, session: Session, status_code: int = 200
     user = auth.current_user(request, session)
     theme = user.theme if user else DEFAULT_THEME
     ctx.update(ui_ctx(theme))
+    coin_toast = request.session.pop("coin_toast", None) if user else None
+    if user and request.session.get("daily_paid") != coins.today():
+        # Daily login bonus: paid on the first page of the UTC day (the ledger ref makes it once-only)
+        paid = coins.award_daily(session, user.id)
+        request.session["daily_paid"] = coins.today()
+        if paid:
+            coin_toast = {"key": "bonus_daily", "n": paid}
     ctx.update(
+        coin_toast=coin_toast,
         user=user, ephemeral_db=DB_IS_EPHEMERAL,
         unread_total=dms.unread_total(session, user.id) if user else 0,
         coin_balance=coins.balance(session, user.id) if user else None,
@@ -429,7 +437,8 @@ def view_profile(username: str, request: Request, session: Session = Depends(get
                   owner_friends=friends.friends_of(session, owner.id),
                   relation=friends.status(session, viewer.id, owner.id) if viewer else None,
                   posts=build_post_views(session, viewer, theme, recent),
-                  is_owner=viewer is not None and viewer.id == owner.id)
+                  is_owner=viewer is not None and viewer.id == owner.id,
+                  owner_badges=badges.owned(session, owner.id))
 
 
 @app.get("/u/{username}/stats", response_class=HTMLResponse)
@@ -606,6 +615,9 @@ def submit(
         session.commit()
     # Synchronous on purpose: serverless (Vercel) may freeze after the response is sent.
     run_post_translation(session, post)
+    paid = coins.award_first_post(session, user.id)
+    if paid:
+        request.session["coin_toast"] = {"key": "bonus_post", "n": paid}
     return redirect(f"/p/{post.id}")
 
 
@@ -943,7 +955,8 @@ async def reels_stats(request: Request, session: Session = Depends(get_session))
     except (ValueError, TypeError, AttributeError):
         return JSONResponse({"ok": False}, status_code=400)
     row = stats.record_reels(session, user.id, watched, px)
-    return {"ok": True, "watched": row.reels_watched}
+    earned = coins.award_reels(session, user.id, max(0, min(px, stats.MAX_PX_PER_REPORT)))
+    return {"ok": True, "watched": row.reels_watched, "coins_earned": earned}
 
 
 @app.post("/reels/{reel_id}/report")
@@ -1046,6 +1059,31 @@ def illion_new(request: Request, session: Session = Depends(get_session)):
     if wants_json(request):
         return JSONResponse(illion.state(session, rnd))
     return redirect("/illion")
+
+
+# ---------------------------------------------------------------- shop + badges
+
+@app.get("/shop", response_class=HTMLResponse)
+def shop_page(request: Request, session: Session = Depends(get_session)):
+    user = auth.current_user(request, session)
+    theme = user.theme if user else DEFAULT_THEME
+    mine = badges.owned_ids(session, user.id) if user else set()
+    msg = request.query_params.get("msg")
+    return render(request, "shop.html", session, items=badges.for_theme(theme), mine=mine,
+                  msg=msg if msg in ("shop_bought", "shop_cant_afford", "shop_owned", "shop_not_here") else None,
+                  bought=badges.BADGES.get(request.query_params.get("b", "")))
+
+
+@app.post("/shop/buy/{badge_id}")
+def shop_buy(badge_id: str, request: Request, session: Session = Depends(get_session)):
+    user = auth.current_user(request, session)
+    if user is None:
+        return redirect("/register")
+    try:
+        badges.buy(session, user, badge_id)
+    except badges.BuyError as e:
+        return redirect(f"/shop?msg={e.code}")
+    return redirect(f"/shop?msg=shop_bought&b={badge_id}")
 
 
 # ---------------------------------------------------------------- friends

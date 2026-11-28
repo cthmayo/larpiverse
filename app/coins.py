@@ -11,7 +11,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
-from .db import CoinTx, IllionRound, WordGame
+from .db import CoinTx, IllionRound, ReelBonus, WordGame
 
 BASE_WIN = 10
 PER_SPARE_GUESS = 5      # 6-guess win = 10, 1-guess win = 35
@@ -86,6 +86,58 @@ def award_illion(session: Session, rnd: IllionRound) -> tuple[int, bool]:
         session.rollback()
         return 0, False
     return amount, amount < full
+
+
+# ---------------------------------------------------------------- bonuses (own limits, not the game cap)
+DAILY_BONUS = 10
+FIRST_POST_BONUS = 15
+REELS_PX_PER_COIN = round(96 / 0.0254)  # 1 coin per metre scrolled (a CSS px is 1/96 inch)
+REELS_DAILY_MAX = 30
+
+
+def today() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%d")
+
+
+def _pay_once(session: Session, user_id: int, amount: int, reason: str, ref: str) -> int:
+    if amount <= 0 or session.exec(select(CoinTx.id).where(CoinTx.ref == ref)).first():
+        return 0
+    session.add(CoinTx(user_id=user_id, amount=amount, reason=reason, ref=ref))
+    try:
+        session.commit()
+    except IntegrityError:
+        session.rollback()
+        return 0
+    return amount
+
+
+def award_daily(session: Session, user_id: int) -> int:
+    return _pay_once(session, user_id, DAILY_BONUS, "daily", f"daily:{user_id}:{today()}")
+
+
+def award_first_post(session: Session, user_id: int) -> int:
+    return _pay_once(session, user_id, FIRST_POST_BONUS, "post", f"post:{user_id}:{today()}")
+
+
+def award_reels(session: Session, user_id: int, px: int) -> int:
+    """Add today's (already clamped) scroll distance and pay 1 coin per whole metre, max 30/day."""
+    day = today()
+    row = session.exec(select(ReelBonus).where(ReelBonus.user_id == user_id, ReelBonus.day == day)).first()
+    if row is None:
+        row = ReelBonus(user_id=user_id, day=day)
+    row.px += max(0, int(px))
+    due = min(REELS_DAILY_MAX, row.px // REELS_PX_PER_COIN)
+    pay = due - row.paid
+    session.add(row)
+    if pay > 0:
+        row.paid = due
+        session.add(CoinTx(user_id=user_id, amount=pay, reason="reels", ref=f"reels:{user_id}:{day}:{due}"))
+    try:
+        session.commit()
+    except IntegrityError:  # a concurrent report paid this step already
+        session.rollback()
+        return 0
+    return max(0, pay)
 
 
 def recent(session: Session, user_id: int, n: int = 8) -> list[CoinTx]:

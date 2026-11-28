@@ -1073,3 +1073,52 @@ _BRIDGE_AMT = {
 }
 for _t, (_a, _m) in _BRIDGE_AMT.items():
     UI[_t]["bridge_amount"], UI[_t]["bridge_too_much"] = _a, _m
+
+
+# ---------------------------------------------------------------- shop, badges, bonuses
+_SHOP_EN = {
+    "act_shop": 'Shop',
+    "shop_hint": 'Spend your coins on badges for your profile.',
+    "shop_buy": 'Buy',
+    "shop_owned": 'Owned',
+    "shop_cant_afford": "You can't afford that yet.",
+    "shop_bought": 'You bought {badge}!',
+    "shop_not_here": "That badge isn't sold in this world's shop.",
+    "badges_heading": 'Badges',
+    "badges_empty": 'No badges yet.',
+    "bonus_daily": '+{n} {coin}: daily bonus!',
+    "bonus_post": '+{n} {coin}: first post of the day!',
+    "reason_badge": 'Bought a badge',
+    "reason_daily": 'Daily bonus',
+    "reason_post": 'First post of the day',
+    "reason_reels": 'Reels scrolled',
+}
+_SHOP_THEMED = {
+    "pirate": ("Ye Olde Trading Post", "Spend yer doubloons on fine trinkets for yer captain's log.", "Buy", "Yours",
+               "Ye can't afford that, ye penniless swab!", "Ye bought the {badge}! Arr!", "That trinket's not sold in this port.",
+               "Trophies", "No trophies yet, landlubber.", "+{n} {coin}: daily plunder!", "+{n} {coin}: first tale o' the day!",
+               "Bought a trinket", "Daily plunder", "First tale o' the day", "Reels sailed"),
+    "scifi": ("Supply Depot", "EXCHANGE CREDITS FOR INSIGNIA.", "ACQUIRE", "ACQUIRED",
+              "INSUFFICIENT CREDITS.", "{badge} ACQUIRED.", "ITEM NOT STOCKED IN THIS SECTOR.",
+              "Insignia", "NO INSIGNIA LOGGED.", "+{n} {coin}: DAILY STIPEND", "+{n} {coin}: FIRST TRANSMISSION TODAY",
+              "Insignia acquired", "Daily stipend", "First transmission", "Holo-feed scrolled"),
+    "victorian": ("The Emporium", "Exchange your shillings for decorations of distinction.", "Purchase", "In your possession",
+                  "I fear your purse is too light for that.", "You have acquired the {badge}. Splendid!", "That article is not stocked here.",
+                  "Decorations", "No decorations as yet.", "+{n} {coin}: your daily allowance!", "+{n} {coin}: first letter of the day!",
+                  "Purchased a decoration", "Daily allowance", "First letter of the day", "Picture-reels perused"),
+    "fantasy": ("Bazaar of Wonders", "Trade thy gold crowns for sigils of renown.", "Purchase", "Thine",
+                "Thy coffers are too light, traveller.", "The {badge} is thine!", "That sigil is not sold in this realm.",
+                "Sigils", "No sigils yet.", "+{n} {coin}: the realm's daily tithe!", "+{n} {coin}: first proclamation of the day!",
+                "Bought a sigil", "Daily tithe", "First proclamation", "Visions scrolled"),
+    "caveman": ("Trade Rock", "GIVE SHINY ROCK. GET SHINY THING.", "TRADE", "MINE",
+                "NOT ENOUGH SHINY ROCK.", "YOU GET {badge}! GOOD!", "NOT TRADE THAT HERE.",
+                "Shiny Things", "NO SHINY THING YET.", "+{n} {coin}: NEW SUN GIFT!", "+{n} {coin}: FIRST SCRATCH TODAY!",
+                "Trade for shiny thing", "New sun gift", "First scratch today", "Moving pictures scrolled"),
+    "romcom": ("Gift Shop 💝", "Treat yourself, gorgeous. Badges for your profile 😘", "Treat myself", "All yours 💕",
+               "Not quite enough kisses for that one, darling.", "You got the {badge}! 😍", "That one's sold in another rom-com.",
+               "Keepsakes", "No keepsakes yet 💔", "+{n} {coin}: good morning, gorgeous!", "+{n} {coin}: first gush of the day!",
+               "Treated yourself", "Good-morning kisses", "First gush of the day", "Reels swooned through"),
+}
+UI_EN.update(_SHOP_EN)
+for _t, _vals in _SHOP_THEMED.items():
+    UI[_t].update(dict(zip(_SHOP_EN, _vals)))

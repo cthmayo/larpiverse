@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_badge.html" import medal with context %}
+{% block title %}{{ ui_text('act_shop') }} · LARPiverse{% endblock %}
+{% block content %}
+{%- set th = themes[theme] %}
+<section class="card shop">
+  <h1>{{ ui('act_shop') }}</h1>
+  <p class="meta">{{ ui('shop_hint') }}</p>
+  {% if user %}<p class="shop-balance">{{ th.coin_icon }} <strong>{{ coin_balance }}</strong> {{ th.coin_name }}</p>{% endif %}
+  {% if msg %}
+    <p class="{{ 'bridge-ok' if msg == 'shop_bought' else 'warn' }}" role="status">
+      {%- if msg == 'shop_bought' and bought %}{{ ui_text('shop_bought').replace('{badge}', bought.name) }}{% else %}{{ ui(msg) }}{% endif %}</p>
+  {% endif %}
+  <ul class="shop-grid">
+    {% for b in items %}
+      <li class="shop-item{{ ' is-owned' if b.id in mine else '' }}">
+        {{ medal(b, "big") }}
+        <h2>{{ b.name }}</h2>
+        <p class="meta">{{ b.blurb }}</p>
+        <p class="shop-price">{{ th.coin_icon }} {{ b.price }} {{ th.coin_name }}</p>
+        {% if b.id in mine %}
+          <p class="shop-owned">{{ ui('shop_owned') }} ✓</p>
+        {% elif not user %}
+          <a class="btn" href="/register">{{ ui('join') }}</a>
+        {% else %}
+          <form method="post" action="/shop/buy/{{ b.id }}">
+            <button class="btn" {% if coin_balance < b.price %}disabled title="{{ ui_text('shop_cant_afford') }}"{% endif %}>{{ ui('shop_buy') }}</button>
+          </form>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

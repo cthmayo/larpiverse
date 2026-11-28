@@ -1046,7 +1046,7 @@ def test_reels_stats_recording_and_clamps():
     from app import stats
     c = make_client("stats_scroller", "scifi")
     assert TestClient(app).post("/reels/stats", content=b'{"watched": 3, "px": 1000}').status_code == 401
-    assert c.post("/reels/stats", content=b'{"watched": 3, "px": 9600}').json() == {"ok": True, "watched": 3}
+    assert c.post("/reels/stats", content=b'{"watched": 3, "px": 9600}').json() == {"ok": True, "watched": 3, "coins_earned": 2}
     assert c.post("/reels/stats", content=b'{"watched": 99999, "px": -5}').json()["watched"] == 3 + stats.MAX_WATCHED_PER_REPORT
     assert c.post("/reels/stats", content=b'not json').status_code == 400
     page = c.get("/u/stats_scroller/stats").text

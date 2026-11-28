@@ -249,6 +249,25 @@ class IllionAnswer(SQLModel, table=True):
     created_at: datetime = Field(default_factory=_utcnow)
 
 
+class BadgeOwned(SQLModel, table=True):
+    """A shop badge a user bought (see app/badges.py)."""
+    __table_args__ = (UniqueConstraint("user_id", "badge_id"),)
+    id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True)
+    badge_id: str = Field(max_length=32)
+    bought_at: datetime = Field(default_factory=_utcnow)
+
+
+class ReelBonus(SQLModel, table=True):
+    """Reels scrolled per user per UTC day (CSS px) and the coins already paid for it."""
+    __table_args__ = (UniqueConstraint("user_id", "day"),)
+    id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True)
+    day: str = Field(max_length=10)
+    px: int = 0
+    paid: int = 0
+
+
 class Vote(SQLModel, table=True):
     __table_args__ = (UniqueConstraint("user_id", "target_type", "target_id"),)
     id: Optional[int] = Field(default=None, primary_key=True)

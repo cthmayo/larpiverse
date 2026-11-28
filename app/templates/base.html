@@ -35,6 +35,7 @@
             <a href="/reels">{{ ui('act_reels') }}</a>
             <a href="/words">{{ ui('act_words') }}</a>
             <a href="/illion">{{ ui('act_illion') }}</a>
+            <a href="/shop">{{ ui('act_shop') }}</a>
             <a href="/settings">{{ ui('edit_profile') }}</a>
             <form method="post" action="/logout"><button class="link">{{ ui('log_out') }}</button></form>
           </div>
@@ -59,9 +60,13 @@
     <a class="act{{ ' on' if path.startswith('/reels') else '' }}" href="/reels"><span class="act-icon" aria-hidden="true">🎬</span><span class="act-name">{{ ui('act_reels') }}</span></a>
     <a class="act{{ ' on' if path.startswith('/words') else '' }}" href="/words"><span class="act-icon" aria-hidden="true">🔤</span><span class="act-name">{{ ui('act_words') }}</span></a>
     <a class="act{{ ' on' if path.startswith('/illion') else '' }}" href="/illion"><span class="act-icon" aria-hidden="true">{{ themes[theme].illion_mascot }}</span><span class="act-name">{{ ui('act_illion') }}</span></a>
+    <a class="act{{ ' on' if path.startswith('/shop') else '' }}" href="/shop"><span class="act-icon" aria-hidden="true">{{ themes[theme].coin_icon }}</span><span class="act-name">{{ ui('act_shop') }}</span></a>
     <span class="act soon"><span class="act-icon" aria-hidden="true">🎲</span><span class="act-name">{{ ui('act_soon') }}</span></span>
   </aside>
   <main class="container">
+    {% if coin_toast %}
+      <p class="coin-toast" role="status">{{ themes[theme].coin_icon }} {{ ui_text(coin_toast.key).replace('{n}', coin_toast.n|string).replace('{coin}', themes[theme].coin_name) }}</p>
+    {% endif %}
     {% if ephemeral_db %}
       <p class="banner error">⚠️ No database connected (DATABASE_URL is not set). Accounts and posts are temporary and will vanish. Connect Neon Postgres in Vercel → Storage, then redeploy.</p>
     {% endif %}

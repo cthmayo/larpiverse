@@ -1,0 +1,4 @@
+{# A badge medal: a world-coloured disc with the game-icons.net shape masked on top. #}
+{% macro medal(b, size="") -%}
+<span class="medal medal-{{ b.theme }}{{ ' ' ~ size if size }}" aria-hidden="true"><span class="medal-icon" style="--icon: url('{{ url_for('static', path=b.icon) }}')"></span></span>
+{%- endmacro %}

@@ -18,3 +18,6 @@ VT323, Share Tech Mono, Pirata One, Kalam, IM Fell English (and SC), EB Garamond
 
 ## -illion game
 - The game mechanic (name the rarest correct answer; Common → One-in-a-million tiers) is inspired by **Krillion**. Names, prompts, answer lists and artwork here are our own; prompts and starting rarities in `app/illion_data.py` were written for this project.
+
+## Badge icons
+- Shop badge icons in `app/static/badges/` are from **game-icons.net** (https://game-icons.net, repo github.com/game-icons/icons), licensed **CC BY 3.0** (https://creativecommons.org/licenses/by/3.0/). Authors: **Lorc** (parrot-head, treasure-map, ray-gun, ringed-planet, black-hole-bolas, top-hat, teapot, bubbling-flask, broadsword, wizard-staff, dragon-head, campfire, rose, lips), **Delapouite** (pirate-flag, kraken-tentacle, robot-helmet, steam-locomotive, bone-mace, mammoth, caveman, love-letter, diamond-ring), **Skoll** (pocket-watch). Modified: background square removed, recoloured via CSS.
