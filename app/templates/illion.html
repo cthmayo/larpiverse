@@ -8,7 +8,7 @@
   data-unit="{{ th.illion_unit }}"
   data-mascot="{{ th.illion_mascot }}"
   data-tiers='{{ {"c": ui_text("illion_tier_c"), "u": ui_text("illion_tier_u"), "r": ui_text("illion_tier_r"), "d": ui_text("illion_tier_d"), "o": ui_text("illion_tier_o")}|tojson }}'
-  data-msg='{{ {"timeout": ui_text("illion_timeout"), "invalid": ui_text("illion_invalid"), "skipped": ui_text("illion_skipped"), "unchecked": ui_text("illion_unchecked"), "final": ui_text("illion_final"), "copied": ui_text("illion_copied"), "coins": ui_text("coins_earned").replace("{coin}", th.coin_name) ~ " " ~ th.coin_icon, "capped": ui_text("coins_capped").replace("{coin}", th.coin_name)}|tojson }}'
+  data-msg='{{ {"timeout": ui_text("illion_timeout"), "invalid": ui_text("illion_invalid"), "no_echo": ui_text("illion_no_echo"), "skipped": ui_text("illion_skipped"), "unchecked": ui_text("illion_unchecked"), "final": ui_text("illion_final"), "copied": ui_text("illion_copied"), "coins": ui_text("coins_earned").replace("{coin}", th.coin_name) ~ " " ~ th.coin_icon, "capped": ui_text("coins_capped").replace("{coin}", th.coin_name)}|tojson }}'
   data-share-title="{{ ui_text('act_illion') }}">
   <h1>{{ ui('act_illion') }}</h1>
   <p class="meta illion-hint">{{ ui('illion_hint') }}</p>
@@ -32,6 +32,7 @@
           <button class="btn" id="ill-submit">{{ ui('illion_submit') }}</button>
           <button class="link ill-skip" id="ill-skip" type="button">{{ ui('illion_skip') }}</button>
         </form>
+        <p class="ill-no-echo" id="ill-no-echo" role="alert"></p>
       </div>
 
       <div class="ill-reveal" id="ill-reveal" hidden role="status" aria-live="polite">

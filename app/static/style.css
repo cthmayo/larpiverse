@@ -499,3 +499,10 @@ body.reels-page .container { flex: 1; min-height: 0; width: 100%; display: flex;
   .ill-mascot { font-size: 1.6rem; }
   .ill-prompt { font-size: 1.12rem; }
 }
+
+.ill-form.shake { animation: ill-shake .4s; }
+@keyframes ill-shake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+.ill-no-echo { min-height: 1.4em; margin: 6px 0 0; color: #d22; font-weight: 700; font-family: var(--font-ui); opacity: 0; }
+.ill-no-echo.show { animation: ill-echo 1.8s forwards; }
+@keyframes ill-echo { 0% { opacity: 0; transform: translateY(4px); } 12%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ill-form.shake { animation: none; } .ill-no-echo.show { animation: none; opacity: 1; } }

@@ -20,6 +20,7 @@
   function showPrompt() {
     reveal.hidden = true;
     play.hidden = false;
+    $("ill-no-echo").textContent = "";
     $("ill-step").textContent = `${game.step + 1} / ${game.total}`;
     $("ill-prompt").textContent = game.prompt;
     input.value = "";
@@ -54,6 +55,7 @@
       });
       const data = await r.json();
       if (!data.ok) { toast(data.error); if (r.status === 409) location.reload(); return; }
+      if (data.retry) { noEcho(); return; }
       game = data.state;
       showReveal(data, fromTimer);
     } catch (e) {
@@ -63,6 +65,20 @@
     } finally {
       busy = false;
     }
+  }
+
+  // Wrong answer while time remains: shake the box, say "no echo", let them try again.
+  function noEcho() {
+    const form = $("ill-form"), msg = $("ill-no-echo");
+    msg.textContent = MSG.no_echo;
+    msg.classList.remove("show"); form.classList.remove("shake");
+    void form.offsetWidth;  // restart the animations
+    msg.classList.add("show"); form.classList.add("shake");
+    input.disabled = false;
+    input.select();
+    input.focus({ preventScroll: true });
+    const left = (deadline - Date.now()) / 1000;
+    if (left > 0) startTimer(left); else submit("", true);
   }
 
   function showReveal(data, fromTimer) {

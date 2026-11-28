@@ -244,6 +244,9 @@ def answer(session: Session, rnd: IllionRound, step: int, raw: str) -> dict:
                 outcome = "unchecked"
         if found is not None and found["tier"] != "x":
             outcome = "ok"
+    if outcome == "invalid":
+        # Wrong (but in time): nothing recorded, same prompt, clock keeps running. Try again.
+        return {"outcome": "invalid", "retry": True, "tier": "", "points": 0, "canonical": "", "examples": []}
     tier, points, key = "", 0, ""
     if outcome == "ok":
         key = found["key"]

@@ -63,7 +63,9 @@ def test_round_flow_scoring_and_secrecy(monkeypatch):
     assert _ans(c, 0, "Revenge")["code"] == "illion_stale"        # double submit is rejected
     assert _ans(c, 1, "Weddell Sea")["points"] == 100
     assert _ans(c, 2, "")["outcome"] == "skipped"
-    assert _ans(c, 3, "Narnia")["outcome"] == "invalid"           # AI said no
+    wrong = _ans(c, 3, "Narnia")                                   # AI said no: try again, same prompt
+    assert wrong["outcome"] == "invalid" and wrong["retry"] and _round("ill_one").step == 3
+    assert _ans(c, 3, "")["outcome"] == "skipped"
     for step, a in ((4, "Shark"), (5, "Nassau"), (6, "Cutlass")):
         last = _ans(c, step, a)
     st = last["state"]

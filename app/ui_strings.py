@@ -950,6 +950,7 @@ _ILLION_EN = {
     "illion_next": 'Next',
     "illion_timeout": "Time's up!",
     "illion_invalid": "Not a valid answer",
+    "illion_no_echo": 'No echo',
     "illion_skipped": 'Skipped',
     "illion_unchecked": "Couldn't check that one right now: no points, no harm",
     "illion_others": 'Others you could have said',
@@ -1051,3 +1052,7 @@ _ILLION_THEMED = {
 UI_EN.update(_ILLION_EN)
 for _t, _d in _ILLION_THEMED.items():
     UI[_t].update(_d)
+
+_NO_ECHO = {'scifi': 'NO ECHO', 'pirate': 'No echo from the deep', 'victorian': "No echo, I'm afraid", 'fantasy': 'No echo answers thee', 'caveman': 'NO ECHO', 'romcom': 'No echo, darling 💔'}
+for _t, _v in _NO_ECHO.items():
+    UI[_t]["illion_no_echo"] = _v
