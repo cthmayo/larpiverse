@@ -23,7 +23,7 @@ DEFAULT_MODEL = "openai/gpt-oss-120b"
 # On Groq each model has its own separate free-tier quota, so falling back also buys capacity.
 # The Gemini entry is a different provider entirely, so it survives a Groq outage; it is
 # skipped automatically unless GEMINI_API_KEY is set.
-DEFAULT_FALLBACK_MODELS = "openai/gpt-oss-20b,gemini:gemini-2.5-flash"
+DEFAULT_FALLBACK_MODELS = "openai/gpt-oss-20b,gemini:gemini-flash-lite-latest,gemini:gemini-3.5-flash"
 
 SYSTEM_PROMPT = """You are the translation engine of LARPiverse, a social network where every \
 user lives in a different themed world. You rewrite user-written text into several themes.
