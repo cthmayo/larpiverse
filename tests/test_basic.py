@@ -855,3 +855,31 @@ def test_reels_skip_mostly_non_latin_titles(monkeypatch):
         reels_mod.refill(s, "scifi")
         ids = set(s.exec(select(ReelVideo.video_id).where(ReelVideo.theme == "scifi")).all())
     assert "latinOk01" in ids and "hindiNo01" not in ids
+
+
+def test_every_third_party_import_is_in_requirements():
+    """Regression guard: app/reels.py imported httpx, which was only installed locally (dev deps),
+    so production crashed on import. Every third-party module the app imports must come from
+    requirements.txt (directly, or as a documented dependency of something listed there)."""
+    import ast, pathlib, re, sys
+    root = pathlib.Path(__file__).parents[1]
+    reqs = {re.split(r"[<>=\[ ]", line.strip())[0].lower()
+            for line in (root / "requirements.txt").read_text().splitlines() if line.strip() and not line.startswith("#")}
+    module_to_req = {"fastapi": "fastapi", "starlette": "fastapi", "uvicorn": "uvicorn", "jinja2": "jinja2",
+                     "markupsafe": "jinja2", "multipart": "python-multipart", "itsdangerous": "itsdangerous",
+                     "sqlmodel": "sqlmodel", "sqlalchemy": "sqlmodel", "psycopg": "psycopg", "bcrypt": "bcrypt",
+                     "openai": "openai", "httpx": "httpx", "dotenv": "python-dotenv", "pydantic": "fastapi"}
+    stdlib = set(sys.stdlib_module_names)
+    missing = set()
+    for py in (root / "app").glob("*.py"):
+        for node in ast.walk(ast.parse(py.read_text(encoding="utf-8"))):
+            names = [a.name for a in node.names] if isinstance(node, ast.Import) else \
+                    [node.module] if isinstance(node, ast.ImportFrom) and node.module and node.level == 0 else []
+            for n in names:
+                top = n.split(".")[0]
+                if top in stdlib or top == "app":
+                    continue
+                req = module_to_req.get(top)
+                if req is None or req not in reqs:
+                    missing.add(f"{py.name}: {top}")
+    assert not missing, f"imported but not guaranteed by requirements.txt: {sorted(missing)}"

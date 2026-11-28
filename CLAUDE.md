@@ -93,6 +93,8 @@ pytest -q                       # LIVE_LLM_KEY=<key> pytest -s -k live  to try t
 - Screenshot every world after visual changes: Playwright is a dev-only tool here (installed in .venv, not in requirements.txt).
 
 ## Conventions
+- **Every third-party import must be in `requirements.txt`.** Vercel installs only that file. The local .venv also has dev tools (pytest, httpx, playwright, pillow), so a missing requirement works locally but crashes production on import (every page 500s `FUNCTION_INVOCATION_FAILED`). This happened once with `httpx` in app/reels.py. `test_every_third_party_import_is_in_requirements` guards it. When adding an import, add the package and its entry in that test's map.
+- After every deploy, check `/healthz` returns 200 (it also reports `startup_error` if database setup fails).
 - Keep the basic loop working at all times (sign up, post, see it rewritten, comment, vote). It's a hackathon, so demo-ability wins.
 - New features go on the EXTENSIONS.md list first and are ticked off there when done.
 - Keep the LLM provider-agnostic (OpenAI-compatible API only) and keep one call per item.
