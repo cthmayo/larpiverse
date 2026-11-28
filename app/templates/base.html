@@ -29,11 +29,11 @@
         <details class="menu mobile-only">
           <summary aria-label="Menu">☰</summary>
           <div class="menu-panel">
-            <a href="/u/{{ user.username }}">{{ ui('your_profile') }} <span class="menu-user">({{ user.username }})</span></a>
+            <a href="/u/{{ user.username }}">{{ ui('my_profile') }}</a>
             <a href="/messages">{{ ui('messages') }}</a>
             <a href="/reels">{{ ui('act_reels') }}</a>
             <a href="/words">{{ ui('act_words') }}</a>
-            <a href="/settings">{{ ui('settings') }}</a>
+            <a href="/settings">{{ ui('edit_profile') }}</a>
             <form method="post" action="/logout"><button class="link">{{ ui('log_out') }}</button></form>
           </div>
         </details>

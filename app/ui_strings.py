@@ -56,7 +56,8 @@ UI_EN: dict[str, str] = {
     "bio_label": 'About you',
     "bio_hint": 'A few lines about who you are. It will be rewritten into every world.',
     "save_bio": 'Save bio',
-    "edit_profile": 'Edit profile',
+    "edit_profile": 'Edit Profile',
+    "my_profile": 'My Profile',
     "no_bio": 'No bio yet.',
     "joined": 'Joined',
     "hails_from": 'Lives in',
@@ -148,7 +149,7 @@ UI_EN: dict[str, str] = {
 }
 
 # Shown in plain English in every world (navigation people need to recognise instantly).
-PLAIN_KEYS: frozenset[str] = frozenset({"act_feed", "act_reels", "messages", "log_out", "new_post", "edit_profile",
+PLAIN_KEYS: frozenset[str] = frozenset({"act_feed", "act_reels", "messages", "log_out", "new_post", "edit_profile", "my_profile",
                                        "hot", "new", "top"})
 
 UI: dict[str, dict[str, str]] = {
