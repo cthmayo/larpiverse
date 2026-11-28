@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_macros.html" import votebox %}
+{% block content %}
+<div class="sortbar">
+  {% for s in ["hot", "new", "top"] %}
+    <a href="/?sort={{ s }}" class="{% if sort == s %}active{% endif %}">{{ s|capitalize }}</a>
+  {% endfor %}
+</div>
+
+{% if not posts %}
+  <p class="empty">No posts yet. {% if user %}<a href="/submit">Write the first one.</a>{% endif %}</p>
+{% endif %}
+
+<ul class="feed">
+{% for p in posts %}
+  <li class="card post-row">
+    {{ votebox("post", p, user) }}
+    <div class="post-main">
+      <a class="post-title" href="/p/{{ p.id }}">{{ p.title }}</a>
+      <div class="meta">by {{ p.author.username }} · {{ p.created_at.strftime("%d %b %H:%M") }} · <a href="/p/{{ p.id }}">{{ p.comments }} comment{{ "" if p.comments == 1 else "s" }}</a></div>
+    </div>
+  </li>
+{% endfor %}
+</ul>
+{% endblock %}

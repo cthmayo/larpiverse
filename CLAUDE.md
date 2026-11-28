@@ -1,0 +1,62 @@
+# LARPiverse: project brief for Claude
+
+CamHack 2026 project (CUCaTS hackathon, 28–29 Nov 2026, Cambridge Guildhall). Provisional title: **LARPiverse**.
+
+## Concept
+A Reddit-style social network where every user lives in a different themed world.
+- On sign-up the user picks a **theme**. Defaults: **Sci-Fi, Pirate, Victorian, High Fantasy, Caveman**. It can be changed later in Settings.
+- Users write posts and comments in plain language. These are stored in one central database and can be **upvoted, downvoted and commented on** (threaded comments). There are accounts with username and password.
+- **The twist:** every post and comment goes through an LLM that **rewrites the text into every theme** while keeping the basic meaning. Each user reads the whole site in their own theme.
+- **Consistency:** when a comment is rewritten, the LLM is also given that theme's version of the post (and of the parent comment, if it's a reply). Names and in-world terms then stay the same across a thread, e.g. "Bob" becomes the same pirate name everywhere.
+- Original text is visible **only to its author** ("Show original" toggle).
+
+Current scope is **basic functionality only**: text posts, login, posting, comments, votes, theme rewriting. Everything else is polish and goes in [EXTENSIONS.md](EXTENSIONS.md).
+
+## Stack and decisions
+- Python 3.12, **FastAPI**, Jinja2 server-rendered templates, vanilla JS (`app/static/app.js`) for voting. **No Node** (it isn't installed on the dev machine; the user chose a Python-only stack).
+- **SQLModel** on SQLite locally (`larpiverse.db`). In production, **Postgres** via `DATABASE_URL` (Neon from the Vercel Marketplace). `postgres://` URLs are normalised to `postgresql+psycopg://` in `app/db.py`. Tables are made with `create_all` (no migrations yet; adding a column means deleting the local DB or adding Alembic).
+- **LLM:** Groq free tier, `llama-3.3-70b-versatile`, through the `openai` SDK at an OpenAI-compatible base URL. Switch provider by setting env vars only (Gemini and OpenRouter both work).
+- **Hosting target: Vercel**, as serverless Python. `api/index.py` re-exports the app and `vercel.json` sends every path to it. Because functions can freeze after the response is sent, **rewriting runs during the request** (no background tasks). Groq takes about 1–3 s. Sessions use signed cookies (Starlette `SessionMiddleware`), so the server keeps no state.
+- Passwords: `bcrypt`.
+
+## Layout
+```
+app/main.py      routes + translation orchestration (run_post_translation / run_comment_translation)
+app/db.py        engine + models: User, Post, PostTranslation, Comment, CommentTranslation, Vote
+app/auth.py      hashing + session helpers
+app/llm.py       translate_post / translate_comment: ONE call returns JSON for all themes
+app/themes.py    THEMES dict (key -> name, emoji, style guide). Add a theme = add an entry.
+app/templates/   Jinja templates (_macros.html has votebox + status note)
+app/static/      style.css (body[data-theme] hook for future skins), app.js
+api/index.py     Vercel entrypoint
+tests/           pytest; stub LLM (no key) + monkeypatched failures
+```
+
+## How translation works
+- On submit, the post is saved with `status=pending`. Then `llm.translate_post(title, body, themes)` makes one JSON-mode call that returns `{theme: {title, body}}`. Each theme is stored as a `PostTranslation` row and the status becomes `done`.
+- Comments go through `llm.translate_comment(body, context, themes)`, where `context[theme] = {post_title, post_body, parent}` holds the already-rewritten texts.
+- If it fails (rate limit, bad JSON), status becomes `failed` and the original text is shown with a warning. The author sees a **Retry** button (`POST /p/{id}/retry`, `POST /c/{id}/retry`). Retry only rewrites the **missing** themes, so after a new theme is added the author can fill in old posts. Readers see the original text until then.
+- If `LLM_API_KEY` is empty, a **stub** prefixes `[Theme Name]` to the text, so the app and tests run offline.
+- Free-tier limits: Groq allows roughly 30 requests/min and about 1k requests/day for this model. That's one call per post or comment, whatever the number of themes.
+
+## Routes
+`/register` `/login` `/logout` `/settings` (theme switch), `/` (feed, `?sort=hot|new|top`), `/submit`, `/p/{id}`, `/p/{id}/comment` (form field `parent_id` for replies), `/p/{id}/retry`, `/c/{id}/retry`, `POST /vote` (JSON `{type: post|comment, id, value: 1|-1}`; repeating the same vote clears it).
+
+## Env vars (`.env`, see `.env.example`)
+`LLM_API_KEY`, `LLM_BASE_URL` (default Groq), `LLM_MODEL`, `SECRET_KEY`, `DATABASE_URL`. `VERCEL=1` is set automatically on Vercel; it turns on secure cookies and, with no DB URL, an ephemeral `/tmp` SQLite.
+
+## Run / test
+```
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements-dev.txt
+copy .env.example .env          # add a Groq key
+uvicorn app.main:app --reload   # http://127.0.0.1:8000
+pytest -q                       # LIVE_LLM_KEY=<key> pytest -s -k live  to try the real LLM
+```
+
+## Conventions
+- Keep the basic loop working at all times (sign up, post, see it rewritten, comment, vote). It's a hackathon, so demo-ability wins.
+- New features go on the EXTENSIONS.md list first and are ticked off there when done.
+- Keep the LLM provider-agnostic (OpenAI-compatible API only) and keep one call per item.
+- Escape all user and LLM text (Jinja autoescape). Never mark LLM output `|safe`.

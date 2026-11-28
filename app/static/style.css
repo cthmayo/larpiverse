@@ -1,0 +1,79 @@
+/* Base look. Per-theme skins are an extension (see EXTENSIONS.md): hook onto body[data-theme]. */
+:root {
+  --bg: #f4f4f6;
+  --card: #ffffff;
+  --text: #1c1c22;
+  --muted: #6b6b76;
+  --accent: #6d4aff;
+  --border: #e2e2e8;
+  --up: #ff5a1f;
+  --down: #3b82f6;
+  --warn: #9a6700;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121216; --card: #1c1c22; --text: #ececf1; --muted: #9a9aa6;
+    --border: #2e2e38; --accent: #9d86ff; --warn: #e3b341;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; }
+.brand { font-weight: 800; font-size: 1.2rem; color: var(--text); }
+.theme-badge { font-weight: 500; font-size: .85rem; color: var(--muted); margin-left: 6px; }
+nav { display: flex; align-items: center; gap: 14px; }
+.container { max-width: 760px; margin: 16px auto; padding: 0 16px; }
+
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; }
+.narrow { max-width: 440px; margin: 24px auto; }
+.banner { background: var(--card); border: 1px dashed var(--border); border-radius: 8px; padding: 8px 12px; font-size: .9rem; }
+
+.btn { display: inline-block; background: var(--accent); color: #fff; border: 0; border-radius: 999px; padding: 6px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+.btn:hover { text-decoration: none; filter: brightness(1.1); }
+.btn:disabled { opacity: .6; cursor: wait; }
+button.link { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; }
+form.inline { display: inline; }
+
+.stack { display: flex; flex-direction: column; gap: 10px; }
+.stack label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
+input, textarea { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); width: 100%; }
+.stack .btn { align-self: flex-start; }
+
+.theme-picker { border: 1px solid var(--border); border-radius: 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; padding: 10px; }
+.theme-picker legend { font-weight: 600; padding: 0 4px; }
+.theme-option { display: flex; align-items: center; gap: 6px; font-weight: 500 !important; flex-direction: row !important; cursor: pointer; }
+.theme-option input { width: auto; }
+
+.sortbar { display: flex; gap: 14px; margin-bottom: 10px; }
+.sortbar a { color: var(--muted); font-weight: 600; }
+.sortbar a.active { color: var(--text); border-bottom: 2px solid var(--accent); }
+
+.feed { list-style: none; padding: 0; margin: 0; }
+.post-row, .comment-row { display: flex; gap: 12px; align-items: flex-start; }
+.post-main, .comment-main { flex: 1; min-width: 0; }
+.post-title { font-size: 1.05rem; font-weight: 600; color: var(--text); }
+.post-full h1 { margin: 0 0 4px; font-size: 1.4rem; }
+.meta { color: var(--muted); font-size: .85rem; }
+.text { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 6px; }
+
+.votebox { display: flex; flex-direction: column; align-items: center; min-width: 32px; }
+.vote { background: none; border: 0; cursor: pointer; color: var(--muted); font-size: 1rem; line-height: 1; padding: 2px; }
+.vote:disabled { cursor: default; opacity: .5; }
+.vote.up.active { color: var(--up); }
+.vote.down.active { color: var(--down); }
+.score { font-weight: 700; font-size: .9rem; }
+
+.comments { list-style: none; padding-left: 18px; margin: 8px 0 0; border-left: 2px solid var(--border); }
+.comments.root { padding-left: 0; border-left: 0; margin-top: 16px; }
+.comment { margin: 10px 0; }
+details summary { cursor: pointer; color: var(--muted); font-size: .85rem; }
+details.reply form, details.original { margin-top: 6px; }
+.original h3 { margin: 6px 0 0; font-size: 1rem; }
+
+.error { color: #d1242f; font-weight: 600; }
+.warn { color: var(--warn); font-size: .85rem; }
+.empty { color: var(--muted); }

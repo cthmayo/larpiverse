@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "_macros.html" import votebox, status_note %}
+{% block title %}{{ post.title }} · LARPiverse{% endblock %}
+
+{% macro comment_tree(c, user, post_id) -%}
+<li class="comment" id="c{{ c.id }}">
+  <div class="comment-row">
+    {{ votebox("comment", c, user) }}
+    <div class="comment-main">
+      <div class="meta">{{ c.author.username }} · {{ c.created_at.strftime("%d %b %H:%M") }}</div>
+      <div class="text">{{ c.body }}</div>
+      {{ status_note(c, user, "/c/" ~ c.id ~ "/retry") }}
+      {% if user and user.id == c.author.id and c.translated %}
+        <details class="original"><summary>Show original</summary><div class="text">{{ c.original_body }}</div></details>
+      {% endif %}
+      {% if user %}
+        <details class="reply">
+          <summary>Reply</summary>
+          <form method="post" action="/p/{{ post_id }}/comment" class="stack translating-form">
+            <input type="hidden" name="parent_id" value="{{ c.id }}">
+            <textarea name="body" rows="3" maxlength="2000" required></textarea>
+            <button class="btn">Reply</button>
+          </form>
+        </details>
+      {% endif %}
+    </div>
+  </div>
+  {% if c.children %}
+    <ul class="comments">{% for ch in c.children %}{{ comment_tree(ch, user, post_id) }}{% endfor %}</ul>
+  {% endif %}
+</li>
+{%- endmacro %}
+
+{% block content %}
+<article class="card post-full">
+  <div class="post-row">
+    {{ votebox("post", post, user) }}
+    <div class="post-main">
+      <h1>{{ post.title }}</h1>
+      <div class="meta">by {{ post.author.username }} · {{ post.created_at.strftime("%d %b %Y %H:%M") }}</div>
+      {% if post.body %}<div class="text">{{ post.body }}</div>{% endif %}
+      {{ status_note(post, user, "/p/" ~ post.id ~ "/retry") }}
+      {% if user and user.id == post.author.id and post.translated %}
+        <details class="original">
+          <summary>Show original (only you can see this)</summary>
+          <h3>{{ post.original_title }}</h3>
+          {% if post.original_body %}<div class="text">{{ post.original_body }}</div>{% endif %}
+        </details>
+      {% endif %}
+    </div>
+  </div>
+</article>
+
+<section class="card">
+  {% if user %}
+    <form method="post" action="/p/{{ post.id }}/comment" class="stack translating-form">
+      <textarea name="body" rows="3" maxlength="2000" placeholder="Add a comment…" required></textarea>
+      <button class="btn">Comment</button>
+    </form>
+  {% else %}
+    <p><a href="/login">Log in</a> to comment.</p>
+  {% endif %}
+
+  {% if comments %}
+    <ul class="comments root">{% for c in comments %}{{ comment_tree(c, user, post.id) }}{% endfor %}</ul>
+  {% else %}
+    <p class="empty">No comments yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

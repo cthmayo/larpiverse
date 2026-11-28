@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}New post · LARPiverse{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>New post</h1>
+  <p class="meta">Write normally. Your post will be rewritten into every world of the LARPiverse.</p>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <form method="post" action="/submit" class="stack translating-form">
+    <label>Title <input name="title" maxlength="300" required value="{{ title or '' }}"></label>
+    <label>Body <textarea name="body" rows="8" maxlength="5000">{{ body or '' }}</textarea></label>
+    <button class="btn">Post</button>
+  </form>
+</section>
+{% endblock %}

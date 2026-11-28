@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Settings · LARPiverse{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>{{ user.username }}</h1>
+  <form method="post" action="/settings" class="stack">
+    {% set selected = user.theme %}
+    {% include "_theme_picker.html" %}
+    <button class="btn">Switch world</button>
+  </form>
+</section>
+{% endblock %}

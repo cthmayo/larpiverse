@@ -1,0 +1,21 @@
+{% macro votebox(type, item, user) -%}
+<div class="votebox" data-type="{{ type }}" data-id="{{ item.id }}">
+  <button class="vote up {% if item.my_vote == 1 %}active{% endif %}" data-value="1" {% if not user %}disabled title="Log in to vote"{% endif %} aria-label="Upvote">▲</button>
+  <span class="score">{{ item.score }}</span>
+  <button class="vote down {% if item.my_vote == -1 %}active{% endif %}" data-value="-1" {% if not user %}disabled title="Log in to vote"{% endif %} aria-label="Downvote">▼</button>
+</div>
+{%- endmacro %}
+
+{% macro status_note(item, user, retry_url) -%}
+  {% if item.status == "failed" %}
+    <p class="warn">The translation spell fizzled, so this is shown untranslated.
+    {% if user and user.id == item.author.id %}
+      <form method="post" action="{{ retry_url }}" class="inline"><button class="link">Retry translation</button></form>
+    {% endif %}</p>
+  {% elif not item.translated and item.status != "pending" %}
+    <p class="warn">Not yet translated into this world.
+    {% if user and user.id == item.author.id %}
+      <form method="post" action="{{ retry_url }}" class="inline"><button class="link">Translate now</button></form>
+    {% endif %}</p>
+  {% endif %}
+{%- endmacro %}

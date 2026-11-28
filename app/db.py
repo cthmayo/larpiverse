@@ -1,0 +1,91 @@
+"""Database engine and models. SQLite locally, Postgres (e.g. Neon) in production via DATABASE_URL."""
+
+import os
+from datetime import datetime, timezone
+from typing import Optional
+
+from sqlalchemy import UniqueConstraint
+from sqlmodel import Field, Session, SQLModel, create_engine
+
+
+def _utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _database_url() -> str:
+    # On Vercel without a DATABASE_URL, fall back to /tmp (writable but EPHEMERAL: data is lost).
+    default = "sqlite:////tmp/larpiverse.db" if os.getenv("VERCEL") else "sqlite:///larpiverse.db"
+    url = os.getenv("DATABASE_URL", default)
+    # Vercel/Neon often hand out postgres:// URLs; SQLAlchemy needs a driver name.
+    if url.startswith("postgres://"):
+        url = "postgresql+psycopg://" + url[len("postgres://"):]
+    elif url.startswith("postgresql://"):
+        url = "postgresql+psycopg://" + url[len("postgresql://"):]
+    return url
+
+
+DATABASE_URL = _database_url()
+_connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
+engine = create_engine(DATABASE_URL, connect_args=_connect_args, pool_pre_ping=True)
+
+
+class User(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    username: str = Field(index=True, unique=True, max_length=32)
+    password_hash: str
+    theme: str
+    created_at: datetime = Field(default_factory=_utcnow)
+
+
+class Post(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    author_id: int = Field(foreign_key="user.id", index=True)
+    original_title: str = Field(max_length=300)
+    original_body: str = ""
+    status: str = "pending"  # pending | done | failed
+    created_at: datetime = Field(default_factory=_utcnow, index=True)
+
+
+class PostTranslation(SQLModel, table=True):
+    __table_args__ = (UniqueConstraint("post_id", "theme"),)
+    id: Optional[int] = Field(default=None, primary_key=True)
+    post_id: int = Field(foreign_key="post.id", index=True)
+    theme: str
+    title: str
+    body: str = ""
+
+
+class Comment(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    post_id: int = Field(foreign_key="post.id", index=True)
+    author_id: int = Field(foreign_key="user.id")
+    parent_id: Optional[int] = Field(default=None, foreign_key="comment.id")
+    original_body: str
+    status: str = "pending"
+    created_at: datetime = Field(default_factory=_utcnow)
+
+
+class CommentTranslation(SQLModel, table=True):
+    __table_args__ = (UniqueConstraint("comment_id", "theme"),)
+    id: Optional[int] = Field(default=None, primary_key=True)
+    comment_id: int = Field(foreign_key="comment.id", index=True)
+    theme: str
+    body: str
+
+
+class Vote(SQLModel, table=True):
+    __table_args__ = (UniqueConstraint("user_id", "target_type", "target_id"),)
+    id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id")
+    target_type: str  # "post" | "comment"
+    target_id: int = Field(index=True)
+    value: int  # +1 / -1
+
+
+def init_db() -> None:
+    SQLModel.metadata.create_all(engine)
+
+
+def get_session():
+    with Session(engine) as session:
+        yield session

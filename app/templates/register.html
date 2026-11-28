@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Join · LARPiverse{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Join the LARPiverse</h1>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <form method="post" action="/register" class="stack">
+    <label>Username <input name="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9_]+" value="{{ username or '' }}"></label>
+    <label>Password <input type="password" name="password" required minlength="6"></label>
+    {% set selected = theme %}
+    {% include "_theme_picker.html" %}
+    <button class="btn">Create account</button>
+  </form>
+  <p>Already have an account? <a href="/login">Log in</a></p>
+</section>
+{% endblock %}
