@@ -21,6 +21,8 @@
     reveal.hidden = true;
     play.hidden = false;
     $("ill-no-echo").textContent = "";
+    $("ill-no-echo").classList.remove("show");
+    $("ill-form").classList.remove("shake");  // else a hidden->shown form replays the last shake
     $("ill-step").textContent = `${game.step + 1} / ${game.total}`;
     $("ill-prompt").textContent = game.prompt;
     input.value = "";
@@ -124,6 +126,7 @@
     setTimeout(() => t.classList.remove("show"), 2200);
   }
 
+  $("ill-form").addEventListener("animationend", (e) => e.currentTarget.classList.remove("shake"));
   $("ill-form").addEventListener("submit", (e) => { e.preventDefault(); if (input.value.trim()) submit(input.value, false); });
   $("ill-skip").addEventListener("click", () => submit("", false));
   $("ill-next").addEventListener("click", next);
