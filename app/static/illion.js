@@ -89,13 +89,6 @@
     if (data.outcome === "ok") v.textContent = `${data.canonical}: ${TIERS[data.tier]} +${data.points}`;
     else if (data.outcome === "skipped" && fromTimer) v.textContent = MSG.timeout;
     else v.textContent = MSG[data.outcome] || MSG.invalid;
-    const ul = $("ill-others");
-    ul.replaceChildren(...data.examples.map((e) => {
-      const li = document.createElement("li");
-      li.className = "tier-" + e.tier;
-      li.textContent = `${e.answer} · ${TIERS[e.tier]}`;
-      return li;
-    }));
     moveMascot(game.score);
     if (data.coins_earned) pending = MSG.coins.replace("{n}", data.coins_earned);
     else if (data.coins_capped) pending = MSG.capped;

@@ -539,10 +539,19 @@ body.reels-page .container { flex: 1; min-height: 0; width: 100%; display: flex;
 .shop-item button[disabled] { opacity: .5; cursor: not-allowed; }
 .badge-grid { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-wrap: wrap; gap: 14px; }
 .badge-grid li { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 76px; text-align: center; }
-.badge-name { font-size: .78rem; line-height: 1.15; overflow-wrap: anywhere; }
+.medal-name { font-size: .78rem; line-height: 1.15; overflow-wrap: anywhere; }
 .coin-toast { margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; font-weight: 700; font-family: var(--font-ui);
   background: linear-gradient(90deg, #ffe27a, #ffc94d); color: #3a2a05; box-shadow: 0 2px 6px rgba(0,0,0,.25);
   animation: coin-toast-in .5s ease-out; }
 @keyframes coin-toast-in { from { opacity: 0; transform: translateY(-8px); } }
 @media (max-width: 560px) { .shop-grid { grid-template-columns: 1fr 1fr; gap: 10px; } .medal.big { width: 76px; height: 76px; } }
 @media (prefers-reduced-motion: reduce) { .coin-toast { animation: none; } }
+
+.shop-unique { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--accent, #c80); background: rgba(127,127,127,.1); border-radius: 6px; }
+.shop-progress { margin: 4px 0 10px; font-family: var(--font-ui); }
+.shop-others-h { margin: 26px 0 2px; font-size: 1.15rem; }
+.shop-other { margin: 12px 0; }
+.shop-other-name { font-weight: 700; margin: 0 0 4px; }
+.badge-grid li.not-owned .medal { filter: grayscale(.85); opacity: .55; }
+.badge-world { font-size: .8rem; line-height: 1; }
+.medal.ui[data-en]:hover::after { top: auto; bottom: calc(100% + 6px); }

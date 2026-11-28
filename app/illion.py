@@ -154,19 +154,6 @@ def crowd_tier(session: Session, pid: str, key: str) -> str | None:
     return "o"
 
 
-def examples(pid: str, exclude: str = "", n: int = 4) -> list[dict]:
-    """A few curated answers to show after answering: one per tier, favouring the rare ones."""
-    by_tier: dict[str, list] = {}
-    for a in CATALOG[pid]["answers"]:
-        if norm(a["canonical"]) != exclude:
-            by_tier.setdefault(a["tier"], []).append(a["canonical"])
-    out = []
-    for t in ("c", "r", "d", "o", "u"):
-        if by_tier.get(t) and len(out) < n:
-            out.append({"answer": random.choice(by_tier[t]), "tier": t})
-    return sorted(out, key=lambda e: TIERS.index(e["tier"]))
-
-
 # ---------------------------------------------------------------- who is playing / rounds
 
 def viewer_filter(user_id: int | None, anon_key: str | None):
@@ -246,7 +233,7 @@ def answer(session: Session, rnd: IllionRound, step: int, raw: str) -> dict:
             outcome = "ok"
     if outcome == "invalid":
         # Wrong (but in time): nothing recorded, same prompt, clock keeps running. Try again.
-        return {"outcome": "invalid", "retry": True, "tier": "", "points": 0, "canonical": "", "examples": []}
+        return {"outcome": "invalid", "retry": True, "tier": "", "points": 0, "canonical": ""}
     tier, points, key = "", 0, ""
     if outcome == "ok":
         key = found["key"]
@@ -273,7 +260,6 @@ def answer(session: Session, rnd: IllionRound, step: int, raw: str) -> dict:
     return {
         "outcome": outcome, "tier": pick.tier, "points": pick.points,
         "canonical": found["canonical"] if outcome == "ok" else "",
-        "examples": examples(pid, exclude=key),
     }
 
 

@@ -95,7 +95,8 @@ tests/           pytest; stub LLM (no key) + monkeypatched failures
 
 ## Shop, badges & bonuses (`app/badges.py`, `/shop`)
 - 4 badges per world (prices 50/100/200/400), defined in `badges._BADGES`. Art is from **game-icons.net (CC BY 3.0, credited in CREDITS.md)** in `static/badges/<id>.svg`, with the black background square stripped so CSS `mask` can colour the shape. Medal colours per world are `.medal-<theme>` in style.css (`_badge.html` macro; import it `with context`, since it uses `url_for`).
-- `POST /shop/buy/{id}`: only your CURRENT world's shop sells to you, and badges you own stay in your case after switching. Payment is `CoinTx(-price, reason="badge", ref="badge:{uid}:{id}")` plus `BadgeOwned` in one commit (both unique, so no double charge). Badge case is on the profile page, visible to everyone.
+- `POST /shop/buy/{id}`: only your CURRENT world's shop sells to you, and badges you own stay in your case after switching. Payment is `CoinTx(-price, reason="badge", ref="badge:{uid}:{id}")` plus `BadgeOwned` in one commit (both unique, so no double charge). Badge case is on the profile page, visible to everyone (count shown as `n / 24`). Badges are unique and look the same in every world. The shop also lists the other worlds' badges (greyed if not owned) so players know to visit them, by switching world in Settings. Medals show `name · world` on hover/long-press (reusing `.ui[data-en]`). The class is `.medal-name`, NOT `.badge-name`, which is the topbar world label and is hidden on phones.
+- The -illion game does NOT reveal example answers after each prompt (too easy; user request).
 - **Bonuses** (each with its own limit, outside the 150/day game cap; each is once-only through `CoinTx.ref`):
   - daily login: 10, paid in `render()`, cached in the session as `daily_paid`
   - first post of the day: 15, in `/submit`, shown as a toast via `session["coin_toast"]`

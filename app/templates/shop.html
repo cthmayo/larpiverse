@@ -6,6 +6,8 @@
 <section class="card shop">
   <h1>{{ ui('act_shop') }}</h1>
   <p class="meta">{{ ui('shop_hint') }}</p>
+  <p class="shop-unique">Every badge is one of a kind: it looks the same in every world, and each world's shop sells different ones. Visit the other worlds' shops to collect all {{ total }}.</p>
+  {% if user %}<p class="shop-progress"><strong>{{ mine|length }} / {{ total }}</strong> collected</p>{% endif %}
   {% if user %}<p class="shop-balance">{{ th.coin_icon }} <strong>{{ coin_balance }}</strong> {{ th.coin_name }}</p>{% endif %}
   {% if msg %}
     <p class="{{ 'bridge-ok' if msg == 'shop_bought' else 'warn' }}" role="status">
@@ -30,5 +32,16 @@
       </li>
     {% endfor %}
   </ul>
+
+  <h2 class="shop-others-h">Sold in other worlds</h2>
+  <p class="meta">To buy these, switch to that world in <a href="/settings">Edit Profile</a> and visit its shop.</p>
+  {% for o in others %}
+    <div class="shop-other">
+      <p class="shop-other-name">{{ themes[o.theme].emoji }} {{ themes[o.theme].name }}</p>
+      <ul class="badge-grid">
+        {% for b in o["items"] %}<li class="{{ 'is-owned' if b.id in mine else 'not-owned' }}">{{ medal(b) }}<span class="medal-name">{{ b.name }}{% if b.id in mine %} ✓{% endif %}</span></li>{% endfor %}
+      </ul>
+    </div>
+  {% endfor %}
 </section>
 {% endblock %}

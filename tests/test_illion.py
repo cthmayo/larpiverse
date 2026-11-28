@@ -60,6 +60,7 @@ def test_round_flow_scoring_and_secrecy(monkeypatch):
     _set_prompts("ill_one", ["p_ship", "p_sea", "p_knot", "p_island", "p_creature", "p_port", "p_weapon"])
     r = _ans(c, 0, "Black Pearl")
     assert r["outcome"] == "ok" and r["points"] == 10 and r["state"]["step"] == 1
+    assert "examples" not in r                                    # no example answers handed out
     assert _ans(c, 0, "Revenge")["code"] == "illion_stale"        # double submit is rejected
     assert _ans(c, 1, "Weddell Sea")["points"] == 100
     assert _ans(c, 2, "")["outcome"] == "skipped"

@@ -39,7 +39,10 @@ def test_buy_badge_debits_once_and_shows_in_case():
     c = make_client("shopper", "pirate")
     _give("shopper", 120, "test:shop1")
     page = c.get("/shop").text
-    assert "Ye Olde Trading Post" in page and "Parrot Pal" in page and "Cave Chief" not in page
+    assert "Ye Olde Trading Post" in page and "Parrot Pal" in page
+    assert "one of a kind" in page and "/ 24" in page
+    own, other = page.split("Sold in other worlds")
+    assert "Cave Chief" not in own and "Cave Chief" in other and "/shop/buy/caveman_chief" not in page
     r = c.post("/shop/buy/pirate_parrot", follow_redirects=False)
     assert "shop_bought" in r.headers["location"]
     assert _bal("shopper") == 70
@@ -52,6 +55,7 @@ def test_buy_badge_debits_once_and_shows_in_case():
     viewer = make_client("shop_viewer", "romcom")
     prof = viewer.get("/u/shopper").text
     assert "Parrot Pal" in prof and "badges/pirate_parrot.svg" in prof
+    assert 'data-en="Parrot Pal · 🏴‍☠️ Pirate"' in prof                          # hover / long-press name
     assert "Bought a trinket" in c.get("/u/shopper/stats").text
     with Session(engine) as s:
         assert len(s.exec(select(BadgeOwned).where(BadgeOwned.user_id == _uid("shopper"))).all()) == 1

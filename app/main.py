@@ -438,7 +438,7 @@ def view_profile(username: str, request: Request, session: Session = Depends(get
                   relation=friends.status(session, viewer.id, owner.id) if viewer else None,
                   posts=build_post_views(session, viewer, theme, recent),
                   is_owner=viewer is not None and viewer.id == owner.id,
-                  owner_badges=badges.owned(session, owner.id))
+                  owner_badges=badges.owned(session, owner.id), badge_total=len(badges.BADGES))
 
 
 @app.get("/u/{username}/stats", response_class=HTMLResponse)
@@ -1069,7 +1069,9 @@ def shop_page(request: Request, session: Session = Depends(get_session)):
     theme = user.theme if user else DEFAULT_THEME
     mine = badges.owned_ids(session, user.id) if user else set()
     msg = request.query_params.get("msg")
-    return render(request, "shop.html", session, items=badges.for_theme(theme), mine=mine,
+    others = [{"theme": t, "items": badges.for_theme(t)} for t in THEMES if t != theme]
+    return render(request, "shop.html", session, items=badges.for_theme(theme), mine=mine, others=others,
+                  total=len(badges.BADGES),
                   msg=msg if msg in ("shop_bought", "shop_cant_afford", "shop_owned", "shop_not_here") else None,
                   bought=badges.BADGES.get(request.query_params.get("b", "")))
 

@@ -58,6 +58,12 @@ for _theme, _items in _BADGES.items():
                        "icon": f"badges/{_id}.svg"}
 
 
+def world_label(badge: dict) -> str:
+    from .themes import THEMES
+    t = THEMES[badge["theme"]]
+    return f"{t['emoji']} {t['name']}"
+
+
 def for_theme(theme: str) -> list[dict]:
     return [b for b in BADGES.values() if b["theme"] == theme]
 
