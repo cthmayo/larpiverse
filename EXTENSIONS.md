@@ -17,6 +17,8 @@ These are on top of the basic version (text posts, login, comments, votes, theme
 - [ ] **More preset themes** (not custom ones): e.g. Noir detective, Wild West, Cyberpunk, Ancient Rome, Shakespearean, Superhero, Post-apocalyptic. Each one needs a `THEMES` entry, a `UI` word list and a `skins.css` skin (see CLAUDE.md "Adding a world"). Old posts need their missing themes filled in (see the backfill item below).
 
 ## Other ideas
+- [x] Self-healing translations: posts, comments and bios fill in the viewer's missing world when viewed (`app/lazy.py`).
+- [ ] Heal feed titles too: one batched call for the visible posts missing the viewer's world (they currently show the original until opened once).
 - [x] Backfill job: `scripts/backfill.py --theme <key>` rewrites existing posts, comments and bios into a newly added world, in batches with a sleep for rate limits. (A Vercel Cron version could run it automatically.)
 - [ ] Subforums ("guilds" / "crews" / "tribes"), named in each theme.
 - [ ] Usernames shown in each theme (a stable, LLM-generated alias per user per theme).

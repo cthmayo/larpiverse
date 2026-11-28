@@ -9,6 +9,8 @@ Uses the OpenAI-compatible API, so any provider works by changing env vars:
 If no key is configured at all, a stub is used so the app still runs offline.
 """
 
+import contextlib
+import contextvars
 import json
 import logging
 import os
@@ -77,14 +79,30 @@ def models() -> list[str]:
     return [m for m in dict.fromkeys(m for m in chain if m) if _resolve(m)[2]]
 
 
+_budget_cap: contextvars.ContextVar[float | None] = contextvars.ContextVar("llm_budget_cap", default=None)
+
+
 def budget_seconds() -> float:
     """Total time the whole fallback chain may take for one item. Requests run synchronously on
     Vercel, and a request killed mid-rewrite leaves a saved item but an error page for the user,
-    so we give up (status=failed, Retry offered) well before the platform's time limit."""
+    so we give up (status=failed, Retry offered) well before the platform's time limit.
+    Callers doing several LLM calls in one request lower it further with `budget_cap()`."""
     try:
-        return float(os.getenv("LLM_BUDGET_SECONDS", "8"))
+        base = float(os.getenv("LLM_BUDGET_SECONDS", "8"))
     except ValueError:
-        return 8.0
+        base = 8.0
+    cap = _budget_cap.get()
+    return base if cap is None else min(base, cap)
+
+
+@contextlib.contextmanager
+def budget_cap(seconds: float):
+    """Temporarily limit every LLM call in this block to at most `seconds` (shared page budgets)."""
+    token = _budget_cap.set(max(0.0, seconds))
+    try:
+        yield
+    finally:
+        _budget_cap.reset(token)
 
 
 def _client(base_url: str, api_key: str, timeout: float = 25):
@@ -268,6 +286,28 @@ def translate_message(body: str, themes: list[str], history: dict[str, list[tupl
 def translate_messages_batch(items: list[tuple[int, str]], theme: str) -> dict[int, str]:
     """Backfill: rewrite several existing chat messages (id, text) into ONE theme in one call.
     Used when someone switches world and their chat history has no version in the new world."""
+    return _batch_rewrite(
+        items, theme,
+        "Rewrite each of these private chat messages (in order, oldest first) into the theme",
+        "They are consecutive messages of one conversation: keep each one's meaning and tone, "
+        "and keep in-world names consistent across them.",
+    )
+
+
+def translate_comments_batch(items: list[tuple[int, str]], theme: str, post_title: str, post_body: str) -> dict[int, str]:
+    """Backfill: rewrite several existing comments (id, text) on one post into ONE theme in one call.
+    `post_title`/`post_body` are the post as already rewritten in that theme (for name consistency)."""
+    (post_title, post_body), _ = links.protect(post_title, post_body)
+    return _batch_rewrite(
+        items, theme,
+        "Rewrite each of these forum comments (in order, oldest first) into the theme",
+        "They are comments on one post. Here is the post as already rewritten in this theme; reuse "
+        "its in-world names and terms, and keep each comment's meaning and tone:\n"
+        f"Post title: {post_title}\nPost body: {post_body or '(empty)'}",
+    )
+
+
+def _batch_rewrite(items: list[tuple[int, str]], theme: str, instruction: str, guidance: str) -> dict[int, str]:
     if not items:
         return {}
     if not _llm_enabled():
@@ -280,12 +320,11 @@ def translate_messages_batch(items: list[tuple[int, str]], theme: str) -> dict[i
         urls_by_id[i] = urls
     listing = "\n".join(f'- "{i}": {text}' for i, text in protected)
     prompt = (
-        f"Rewrite each of these private chat messages (in order, oldest first) into the theme:\n"
+        f"{instruction}:\n"
         f"{_theme_block([theme])}\n\n"
-        "They are consecutive messages of one conversation: keep each one's meaning and tone, "
-        "and keep in-world names consistent across them.\n\n"
-        f"MESSAGES:\n{listing}\n\n"
-        'Respond with JSON: {"<message id>": "<rewritten message>", ...} with exactly these ids: '
+        f"{guidance}\n\n"
+        f"ITEMS:\n{listing}\n\n"
+        'Respond with JSON: {"<id>": "<rewritten text>", ...} with exactly these ids: '
         f"{[str(i) for i, _ in items]}."
     )
 
@@ -294,7 +333,7 @@ def translate_messages_batch(items: list[tuple[int, str]], theme: str) -> dict[i
         for i, _ in items:
             val = data.get(str(i))
             if not isinstance(val, str) or not val.strip():
-                raise TranslationError(f"batch output missing message {i}")
+                raise TranslationError(f"batch output missing item {i}")
             out[i] = links.with_missing_appended(links.restore(val.strip(), urls_by_id[i]), urls_by_id[i])
         return out
 

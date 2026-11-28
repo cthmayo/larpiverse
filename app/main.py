@@ -20,7 +20,7 @@ from sqlalchemy import func  # noqa: E402
 from sqlmodel import Session, select  # noqa: E402
 from starlette.middleware.sessions import SessionMiddleware  # noqa: E402
 
-from . import auth, dms, links, llm  # noqa: E402
+from . import auth, dms, lazy, links, llm  # noqa: E402
 from .db import (  # noqa: E402
     DB_IS_EPHEMERAL,
     DB_KIND,
@@ -385,6 +385,7 @@ def view_profile(username: str, request: Request, session: Session = Depends(get
     profile = session.get(Profile, owner.id)
     bio = None
     if profile and profile.bio:
+        lazy.heal_bio(session, profile, theme)
         tr = session.exec(select(ProfileTranslation).where(
             ProfileTranslation.user_id == owner.id, ProfileTranslation.theme == theme)).first()
         bio = {"text": tr.bio if tr else profile.bio, "translated": tr is not None, "original": profile.bio,
@@ -504,6 +505,8 @@ def view_post(post_id: int, request: Request, session: Session = Depends(get_ses
     post = session.get(Post, post_id)
     if post is None:
         raise HTTPException(status_code=404, detail="Post not found")
+    # Fill in this viewer's world if the post/comments predate it (cheap no-op when complete).
+    lazy.heal_post_page(session, post, theme)
     tr = session.exec(
         select(PostTranslation).where(PostTranslation.post_id == post.id, PostTranslation.theme == theme)
     ).first()

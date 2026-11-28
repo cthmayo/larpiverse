@@ -610,3 +610,125 @@ def test_backfill_script_fills_a_new_world(monkeypatch):
         rows = s.exec(select(PostTranslation).where(PostTranslation.post_id == pid, PostTranslation.theme == "romcom")).all()
         assert len(rows) == 1 and rows[0].title == "[Rom-Com] Old post"                          # no duplicates
     assert backfill.main(["--theme", "romcom", "--sleep", "0"])["done"] == 0                     # idempotent
+
+
+# ---------------------------------------------------------------- self-healing translations
+
+def _strip_world(theme, post_id=None, comment_ids=(), user_id=None):
+    """Pretend content predates a world by deleting its rows for that world."""
+    from sqlmodel import Session, select
+    from app.db import CommentTranslation, PostTranslation, ProfileTranslation, engine
+    with Session(engine) as s:
+        if post_id:
+            for r in s.exec(select(PostTranslation).where(PostTranslation.post_id == post_id, PostTranslation.theme == theme)):
+                s.delete(r)
+        for cid in comment_ids:
+            for r in s.exec(select(CommentTranslation).where(CommentTranslation.comment_id == cid, CommentTranslation.theme == theme)):
+                s.delete(r)
+        if user_id:
+            for r in s.exec(select(ProfileTranslation).where(ProfileTranslation.user_id == user_id, ProfileTranslation.theme == theme)):
+                s.delete(r)
+        s.commit()
+
+
+def _new_post_with_comments(author, n=3):
+    pid = int(author.post("/submit", data={"title": "Old heal post", "body": "old body"}, follow_redirects=False)
+              .headers["location"].split("/")[-1])
+    for i in range(n):
+        author.post(f"/p/{pid}/comment", data={"body": f"old comment {i}"})
+    from sqlmodel import Session, select
+    from app.db import Comment, engine
+    with Session(engine) as s:
+        cids = s.exec(select(Comment.id).where(Comment.post_id == pid)).all()
+    return pid, cids
+
+
+def test_viewing_a_post_heals_it_into_the_viewers_world(monkeypatch):
+    author = make_client("heal_author", "pirate")
+    reader = make_client("heal_reader", "romcom")
+    pid, cids = _new_post_with_comments(author)
+    _strip_world("romcom", pid, cids)
+    calls = {"post": 0, "batch": []}
+    real_post, real_batch = llm.translate_post, llm.translate_comments_batch
+    monkeypatch.setattr(llm, "translate_post", lambda *a, **k: (calls.__setitem__("post", calls["post"] + 1), real_post(*a, **k))[1])
+    monkeypatch.setattr(llm, "translate_comments_batch", lambda items, *a, **k: (calls["batch"].append(len(items)), real_batch(items, *a, **k))[1])
+
+    page = reader.get(f"/p/{pid}").text
+    assert "[Rom-Com] Old heal post" in page and "[Rom-Com] old comment 2" in page
+    assert calls == {"post": 1, "batch": [3]}           # one call for the post, ONE batched call for all comments
+    reader.get(f"/p/{pid}")
+    assert calls == {"post": 1, "batch": [3]}           # already healed: no more LLM calls
+    assert "[Rom-Com] Old heal post" in reader.get("/").text  # feed now shows it too
+
+
+def test_lazy_heal_failure_shows_original_and_does_not_mark_failed(monkeypatch):
+    from sqlmodel import Session
+    from app.db import Post, engine
+    author = make_client("heal_fail_author", "pirate")
+    reader = make_client("heal_fail_reader", "romcom")
+    pid, cids = _new_post_with_comments(author, 1)
+    _strip_world("romcom", pid, cids)
+
+    def boom(*a, **k):
+        raise llm.TranslationError("all models down")
+
+    monkeypatch.setattr(llm, "translate_post", boom)
+    monkeypatch.setattr(llm, "translate_comments_batch", boom)
+    r = reader.get(f"/p/{pid}")
+    assert r.status_code == 200 and "Old heal post" in r.text and "old comment 0" in r.text
+    with Session(engine) as s:
+        assert s.get(Post, pid).status == "done"         # fine in other worlds: not marked failed
+    monkeypatch.undo()
+    assert "[Rom-Com] Old heal post" in reader.get(f"/p/{pid}").text   # heals on the next view
+
+
+def test_lazy_heal_survives_two_viewers_racing(monkeypatch):
+    """If another request saves the same row first, the unique-constraint clash is swallowed."""
+    from sqlmodel import Session
+    from app.db import PostTranslation, engine
+    author = make_client("race_author", "pirate")
+    reader = make_client("race_reader", "romcom")
+    pid, cids = _new_post_with_comments(author, 0)
+    _strip_world("romcom", pid)
+    real = llm.translate_post
+
+    def racing(title, body, themes=None):
+        out = real(title, body, themes)
+        with Session(engine) as other:   # the "other viewer" wins the race
+            other.add(PostTranslation(post_id=pid, theme="romcom", title="saved by the other request", body=""))
+            other.commit()
+        return out
+
+    monkeypatch.setattr(llm, "translate_post", racing)
+    r = reader.get(f"/p/{pid}")
+    assert r.status_code == 200 and "saved by the other request" in r.text
+
+
+def test_lazy_heal_respects_page_budget(monkeypatch):
+    """A slow post rewrite leaves no time for comments: they wait for a later view."""
+    import time as _t
+    from app import lazy
+    author = make_client("budget_author", "pirate")
+    reader = make_client("budget_reader", "romcom")
+    pid, cids = _new_post_with_comments(author, 2)
+    _strip_world("romcom", pid, cids)
+    monkeypatch.setattr(lazy, "PAGE_BUDGET", 2.0)
+    monkeypatch.setattr(lazy, "MIN_FOR_CALL", 1.5)
+    real = llm.translate_post
+    monkeypatch.setattr(llm, "translate_post", lambda *a, **k: (_t.sleep(1.0), real(*a, **k))[1])
+    batch_calls = []
+    monkeypatch.setattr(llm, "translate_comments_batch", lambda items, *a, **k: batch_calls.append(len(items)) or {})
+    page = reader.get(f"/p/{pid}").text
+    assert "[Rom-Com] Old heal post" in page and batch_calls == []    # comments skipped this time
+
+
+def test_viewing_a_profile_heals_the_bio():
+    owner = make_client("heal_bio_owner", "pirate")
+    reader = make_client("heal_bio_reader", "romcom")
+    owner.post("/settings/bio", data={"bio": "old bio text"})
+    from sqlmodel import Session, select
+    from app.db import User, engine
+    with Session(engine) as s:
+        uid = s.exec(select(User.id).where(User.username == "heal_bio_owner")).one()
+    _strip_world("romcom", user_id=uid)
+    assert "[Rom-Com] old bio text" in reader.get("/u/heal_bio_owner").text
