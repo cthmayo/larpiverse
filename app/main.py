@@ -48,6 +48,8 @@ app.add_middleware(
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 templates = Jinja2Templates(directory=BASE_DIR / "templates")
 
+# Cache-buster for CSS/JS links: changes on every Vercel deploy, so phones don't keep stale styles.
+ASSET_VERSION = (os.getenv("VERCEL_GIT_COMMIT_SHA") or "dev")[:8]
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_]{3,32}$")
 MAX_TITLE, MAX_BODY, MAX_COMMENT = 300, 5000, 2000
 
@@ -66,6 +68,7 @@ def render(request: Request, name: str, session: Session, status_code: int = 200
         ui_count=lambda n: ui_count(theme, n),
         # The theme picker previews every world in its own fonts, so those pages load all of them.
         fonts_url=fonts_url(THEMES if ctx.get("all_fonts") else [theme]),
+        asset_v=ASSET_VERSION,
     )
     return templates.TemplateResponse(request, name, ctx, status_code=status_code)
 

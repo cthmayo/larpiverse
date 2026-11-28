@@ -7,8 +7,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="{{ fonts_url }}">
-  <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', path='skins.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}?v={{ asset_v }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='skins.css') }}?v={{ asset_v }}">
 </head>
 <body data-theme="{{ theme }}">
   <div class="backdrop" aria-hidden="true"></div>
@@ -41,6 +41,6 @@
     {% endif %}
     {% block content %}{% endblock %}
   </main>
-  <script src="{{ url_for('static', path='app.js') }}"></script>
+  <script src="{{ url_for('static', path='app.js') }}?v={{ asset_v }}"></script>
 </body>
 </html>
