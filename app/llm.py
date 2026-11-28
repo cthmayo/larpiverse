@@ -215,6 +215,71 @@ def translate_bio(bio: str, themes: list[str] | None = None) -> dict[str, str]:
     return _with_fallback(prompt, _string_per_theme(themes, urls))
 
 
+def translate_message(body: str, themes: list[str], history: dict[str, list[tuple[str, str]]] | None = None) -> dict[str, str]:
+    """Return {theme: text} for a private chat message.
+
+    Only the two participants' worlds are requested (`themes`). `history[theme]` is a list of
+    (speaker, text) for the last few messages already rewritten in that theme, where speaker
+    is 'sender' or 'recipient' relative to this new message, so in-world names stay consistent."""
+    if not _llm_enabled():
+        return {t: f"[{THEMES[t]['name']}] {body}" for t in themes}
+
+    (body,), urls = links.protect(body)
+    ctx = []
+    for t in themes:
+        lines = [f"  {who}: {text}" for who, text in (history or {}).get(t, [])]
+        if lines:
+            ctx.append(f'=== Recent chat in "{t}" ===\n' + "\n".join(lines))
+    prompt = (
+        "Rewrite this private chat message into each of these themes:\n"
+        f"{_theme_block(themes)}\n\n"
+        "It's a casual one-to-one direct message: keep it conversational, the same length or "
+        "shorter, and keep the same meaning, questions, emoji and tone. "
+        + ("Here is the recent conversation as already rewritten in each theme. Reuse its "
+           "in-world names and terms so the chat stays consistent:\n\n" + "\n".join(ctx) + "\n\n" if ctx else "")
+        + f"NEW MESSAGE (from 'sender'):\n{body}\n\n"
+        'Respond with JSON: {"<theme_key>": "<rewritten message>", ...} '
+        f"with keys exactly {themes}."
+    )
+    return _with_fallback(prompt, _string_per_theme(themes, urls))
+
+
+def translate_messages_batch(items: list[tuple[int, str]], theme: str) -> dict[int, str]:
+    """Backfill: rewrite several existing chat messages (id, text) into ONE theme in one call.
+    Used when someone switches world and their chat history has no version in the new world."""
+    if not items:
+        return {}
+    if not _llm_enabled():
+        return {i: f"[{THEMES[theme]['name']}] {text}" for i, text in items}
+
+    protected, urls_by_id = [], {}
+    for i, text in items:
+        (p,), urls = links.protect(text)
+        protected.append((i, p))
+        urls_by_id[i] = urls
+    listing = "\n".join(f'- "{i}": {text}' for i, text in protected)
+    prompt = (
+        f"Rewrite each of these private chat messages (in order, oldest first) into the theme:\n"
+        f"{_theme_block([theme])}\n\n"
+        "They are consecutive messages of one conversation: keep each one's meaning and tone, "
+        "and keep in-world names consistent across them.\n\n"
+        f"MESSAGES:\n{listing}\n\n"
+        'Respond with JSON: {"<message id>": "<rewritten message>", ...} with exactly these ids: '
+        f"{[str(i) for i, _ in items]}."
+    )
+
+    def parse(data: dict) -> dict[int, str]:
+        out = {}
+        for i, _ in items:
+            val = data.get(str(i))
+            if not isinstance(val, str) or not val.strip():
+                raise TranslationError(f"batch output missing message {i}")
+            out[i] = links.with_missing_appended(links.restore(val.strip(), urls_by_id[i]), urls_by_id[i])
+        return out
+
+    return _with_fallback(prompt, parse)
+
+
 def _string_per_theme(themes: list[str], urls: list[str] | None = None) -> Callable[[dict], dict[str, str]]:
     """Parser for responses shaped {"<theme>": "<text>", ...}; puts protected URLs back."""
 

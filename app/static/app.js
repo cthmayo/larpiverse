@@ -36,6 +36,23 @@ document.querySelectorAll("textarea[data-counter]").forEach((ta) => {
   update();
 });
 
+// ---- Unread-messages badge in the top bar: refresh every 30s (chat pages refresh it via dm.js) ----
+(() => {
+  const badges = document.querySelectorAll("[data-unread-badge]");
+  if (!badges.length || document.getElementById("chat")) return;
+  async function refresh() {
+    if (document.hidden) return;
+    try {
+      const res = await fetch("/messages/unread", { headers: { "X-Requested-With": "fetch" } });
+      if (!res.ok) return;
+      const { count } = await res.json();
+      badges.forEach((b) => { b.hidden = !count; b.textContent = count > 9 ? "9+" : String(count); });
+    } catch (_) { /* offline */ }
+  }
+  setInterval(refresh, 30000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+})();
+
 // ---- Mobile ☰ menu: close when tapping anywhere else ----
 document.addEventListener("click", (e) => {
   document.querySelectorAll("details.menu[open]").forEach((m) => {

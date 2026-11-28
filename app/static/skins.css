@@ -378,6 +378,28 @@ body[data-theme="caveman"] .profile-kicker { font-family: "Rubik Dirt", sans-ser
 body[data-theme="caveman"] .profile-bio { border-width: 3px; border-color: rgba(60, 50, 40, .45); }
 body[data-theme="caveman"] .section-heading { font-family: "Rubik Dirt", sans-serif; font-weight: 400; font-size: 1.5rem; color: #e9dcc6; }
 
+/* ---- chat touches per world ---- */
+body[data-theme="scifi"] .bubble { border-radius: 2px !important; font-size: .95rem; }
+body[data-theme="scifi"] .msg.mine .bubble { background: rgba(61, 255, 116, .14); color: var(--text); border: 1px solid var(--accent); }
+body[data-theme="scifi"] .msg.theirs .bubble { background: rgba(120, 200, 255, .08); border-color: #2f6f8f; color: #bfe9ff; text-shadow: 0 0 4px rgba(120, 200, 255, .4); }
+body[data-theme="scifi"] .msg.theirs:not(.grouped) .bubble-text::before { content: "> "; color: var(--muted); }
+body[data-theme="scifi"] .composer textarea { border-radius: 0; }
+body[data-theme="scifi"] .chat-name { font-size: 1.6rem; }
+body[data-theme="scifi"] .badge, body[data-theme="scifi"] .new-pill { border-radius: 2px; }
+body[data-theme="pirate"] .msg.theirs .bubble { background: rgba(255, 248, 225, .7); border: 1px solid #b08a55; }
+body[data-theme="pirate"] .bubble { font-size: 1.02rem; }
+body[data-theme="pirate"] .day-sep span { border-style: dashed; border-color: var(--accent); color: var(--accent); }
+body[data-theme="victorian"] .bubble { border-radius: 3px !important; font-size: 1rem; }
+body[data-theme="victorian"] .msg.theirs .bubble { background: #fbf6ea; box-shadow: inset 0 0 0 3px #fbf6ea, inset 0 0 0 4px #d8c4a0; }
+body[data-theme="victorian"] .msg.mine .bubble { box-shadow: inset 0 0 0 3px var(--accent), inset 0 0 0 4px rgba(255, 255, 255, .35); }
+body[data-theme="victorian"] .day-sep span { border: 0; font-style: italic; font-variant: small-caps; }
+body[data-theme="fantasy"] .msg.theirs .bubble { background: rgba(255, 250, 230, .65); border-color: var(--border); }
+body[data-theme="fantasy"] .msg.mine .bubble { border: 1px solid var(--gold); }
+body[data-theme="fantasy"] .day-sep span { border-color: var(--gold); }
+body[data-theme="caveman"] .bubble { border-radius: 18px 10px 20px 8px !important; }
+body[data-theme="caveman"] .msg.theirs .bubble { background: #a39e98; border: 0; box-shadow: inset 2px 2px 0 rgba(255,255,255,.25), inset -2px -2px 0 rgba(0,0,0,.25); }
+body[data-theme="caveman"] .msg.mine .bubble { box-shadow: inset 2px 2px 0 rgba(255,255,255,.25), inset -2px -2px 0 rgba(0,0,0,.3); text-shadow: none; }
+
 /* ============================== 📱 PHONES ==============================
    Same specificity as the theme rules above, so these (later) win on small screens. */
 @media (max-width: 560px) {

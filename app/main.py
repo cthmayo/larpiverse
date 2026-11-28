@@ -20,7 +20,7 @@ from sqlalchemy import func  # noqa: E402
 from sqlmodel import Session, select  # noqa: E402
 from starlette.middleware.sessions import SessionMiddleware  # noqa: E402
 
-from . import auth, links, llm  # noqa: E402
+from . import auth, dms, links, llm  # noqa: E402
 from .db import (  # noqa: E402
     DB_IS_EPHEMERAL,
     DB_KIND,
@@ -65,19 +65,34 @@ init_db()
 
 # ---------------------------------------------------------------- helpers
 
+def ui_ctx(theme: str) -> dict:
+    """Themed-word helpers for templates (also used when rendering HTML fragments for JSON)."""
+    return {
+        "theme": theme, "themes": THEMES,
+        "ui": lambda key: ui_markup(theme, key),
+        "ui_text": lambda key: ui_text(theme, key),
+        "ui_count": lambda n: ui_count(theme, n),
+    }
+
+
 def render(request: Request, name: str, session: Session, status_code: int = 200, **ctx):
     user = auth.current_user(request, session)
     theme = user.theme if user else DEFAULT_THEME
+    ctx.update(ui_ctx(theme))
     ctx.update(
-        user=user, themes=THEMES, theme=theme, ephemeral_db=DB_IS_EPHEMERAL,
-        ui=lambda key: ui_markup(theme, key),
-        ui_text=lambda key: ui_text(theme, key),
-        ui_count=lambda n: ui_count(theme, n),
+        user=user, ephemeral_db=DB_IS_EPHEMERAL,
+        unread_total=dms.unread_total(session, user.id) if user else 0,
         # The theme picker previews every world in its own fonts, so those pages load all of them.
         fonts_url=fonts_url(THEMES if ctx.get("all_fonts") else [theme]),
         asset_v=ASSET_VERSION,
     )
     return templates.TemplateResponse(request, name, ctx, status_code=status_code)
+
+
+def render_fragment(name: str, theme: str, **ctx) -> str:
+    """Render a partial template to an HTML string (for JSON responses such as new chat bubbles)."""
+    ctx.update(ui_ctx(theme))
+    return templates.get_template(name).render(**ctx)
 
 
 @app.get("/healthz")
@@ -613,6 +628,162 @@ async def vote(request: Request, session: Session = Depends(get_session)):
         my_vote = value
     session.commit()
     return {"score": score_map(session, target_type, [target_id]).get(target_id, 0), "my_vote": my_vote}
+
+
+# ---------------------------------------------------------------- direct messages
+# Fixed paths (/messages/unread, /messages/with/…, /messages/m/…) are declared before /messages/{conv_id}.
+
+def wants_json(request: Request) -> bool:
+    return request.headers.get("x-requested-with") == "fetch"
+
+
+def get_conversation_for(session: Session, conv_id: int, me: User):
+    conv = session.get(dms.Conversation, conv_id)
+    if conv is None or not dms.is_member(conv, me.id):
+        raise HTTPException(status_code=404, detail="Conversation not found")
+    return conv
+
+
+def bubbles_html(views: list[dict], me: User, prev_day=None) -> str:
+    return render_fragment("_bubbles.html", me.theme, msgs=views, user=me, prev_day=prev_day,
+                           today=datetime.now(timezone.utc).date())
+
+
+@app.get("/messages/unread")
+def messages_unread(request: Request, session: Session = Depends(get_session)):
+    me = auth.current_user(request, session)
+    if me is None:
+        return JSONResponse({"count": 0}, status_code=401)
+    return {"count": dms.unread_total(session, me.id)}
+
+
+@app.get("/messages", response_class=HTMLResponse)
+def messages_inbox(request: Request, session: Session = Depends(get_session)):
+    me = auth.current_user(request, session)
+    if me is None:
+        return redirect("/login")
+    return render(request, "messages_inbox.html", session, rows=dms.inbox_rows(session, me, me.theme),
+                  today=datetime.now(timezone.utc).date())
+
+
+@app.get("/messages/with/{username}", response_class=HTMLResponse)
+def messages_with(username: str, request: Request, session: Session = Depends(get_session)):
+    me = auth.current_user(request, session)
+    if me is None:
+        return redirect("/login")
+    other = find_user(session, username)
+    if other.id == me.id:
+        return redirect(f"/u/{me.username}")
+    conv = dms.find_conversation(session, me.id, other.id)
+    if conv is not None:
+        return redirect(f"/messages/{conv.id}")
+    # No conversation row until the first message is sent.
+    return render(request, "messages_thread.html", session, other=other, conv=None, msgs=[], seen=False,
+                  has_older=False, max_message=dms.MAX_MESSAGE, today=datetime.now(timezone.utc).date())
+
+
+def _send_message(request: Request, session: Session, me: User, conv, body: str, last_day: str = ""):
+    body = body.strip()
+    if not body or len(body) > dms.MAX_MESSAGE:
+        if wants_json(request):
+            return JSONResponse({"error": f"Messages must be 1-{dms.MAX_MESSAGE} characters."}, status_code=400)
+        return redirect(f"/messages/{conv.id}")
+    try:
+        msg = dms.send(session, conv, me, body)
+    except dms.RateLimited:
+        if wants_json(request):
+            return JSONResponse({"error": ui_text(me.theme, "slow_down")}, status_code=429)
+        raise HTTPException(status_code=429, detail="Slow down")
+    if wants_json(request):
+        views = dms.bubble_views(session, [msg], me, me.theme)
+        try:
+            prev_day = datetime.fromisoformat(last_day).date() if last_day else None
+        except ValueError:
+            prev_day = None
+        return {"id": msg.id, "html": bubbles_html(views, me, prev_day=prev_day), "day": str(views[0]["day"]),
+                "url": f"/messages/{conv.id}"}
+    return redirect(f"/messages/{conv.id}#m{msg.id}")
+
+
+@app.post("/messages/with/{username}")
+def messages_with_send(username: str, request: Request, body: str = Form(""), session: Session = Depends(get_session)):
+    me = auth.current_user(request, session)
+    if me is None:
+        return redirect("/login")
+    other = find_user(session, username)
+    if other.id == me.id:
+        raise HTTPException(status_code=400, detail="You can't message yourself")
+    conv = dms.get_or_create_conversation(session, me.id, other.id)
+    return _send_message(request, session, me, conv, body)
+
+
+@app.post("/messages/m/{msg_id}/retry")
+def messages_retry(msg_id: int, request: Request, session: Session = Depends(get_session)):
+    me = require_user(request, session)
+    msg = session.get(dms.Message, msg_id)
+    if msg is None or msg.sender_id != me.id:
+        raise HTTPException(status_code=403)
+    conv = session.get(dms.Conversation, msg.conversation_id)
+    dms.translate_message(session, msg, dms.participants_themes(session, conv))
+    return redirect(f"/messages/{conv.id}#m{msg.id}")
+
+
+@app.get("/messages/{conv_id}", response_class=HTMLResponse)
+def messages_thread(conv_id: int, request: Request, before: int | None = None, session: Session = Depends(get_session)):
+    me = auth.current_user(request, session)
+    if me is None:
+        return redirect("/login")
+    conv = get_conversation_for(session, conv_id, me)
+    msgs = dms.fetch_messages(session, conv.id, before=before)
+    dms.backfill(session, msgs, me.theme)  # only does work if I've switched world since
+    dms.mark_read(session, conv, me.id)
+    views = dms.bubble_views(session, msgs, me, me.theme)
+    has_older = bool(msgs) and session.exec(select(func.count(dms.Message.id)).where(
+        dms.Message.conversation_id == conv.id, dms.Message.id < msgs[0].id)).one() > 0
+    if before is not None and wants_json(request):  # "load older" via fetch
+        return JSONResponse({"html": bubbles_html(views, me), "has_older": has_older,
+                             "first_id": msgs[0].id if msgs else None})
+    other = session.get(User, dms.other_id(conv, me.id))
+    return render(request, "messages_thread.html", session, other=other, conv=conv, msgs=views,
+                  seen=dms.seen_by_other(session, conv, me.id), has_older=has_older, max_message=dms.MAX_MESSAGE,
+                  today=datetime.now(timezone.utc).date())
+
+
+@app.post("/messages/{conv_id}")
+def messages_send(conv_id: int, request: Request, body: str = Form(""), last_day: str = Form(""),
+                  session: Session = Depends(get_session)):
+    me = auth.current_user(request, session)
+    if me is None:
+        return redirect("/login")
+    conv = get_conversation_for(session, conv_id, me)
+    return _send_message(request, session, me, conv, body, last_day)
+
+
+@app.get("/messages/{conv_id}/poll")
+def messages_poll(conv_id: int, request: Request, after: int = 0, last_day: str | None = None,
+                  session: Session = Depends(get_session)):
+    me = auth.current_user(request, session)
+    if me is None:
+        return JSONResponse({"error": "login required"}, status_code=401)
+    conv = get_conversation_for(session, conv_id, me)
+    msgs = dms.fetch_messages(session, conv.id, after=after)
+    if msgs:
+        dms.backfill(session, msgs, me.theme)
+        dms.mark_read(session, conv, me.id)
+    views = dms.bubble_views(session, msgs, me, me.theme)
+    prev_day = None
+    if last_day:
+        try:
+            prev_day = datetime.fromisoformat(last_day).date()
+        except ValueError:
+            prev_day = None
+    return {
+        "html": bubbles_html(views, me, prev_day=prev_day) if views else "",
+        "last_id": msgs[-1].id if msgs else after,
+        "last_day": str(views[-1]["day"]) if views else last_day,
+        "seen": dms.seen_by_other(session, conv, me.id),
+        "unread_total": dms.unread_total(session, me.id),
+    }
 
 
 # ---------------------------------------------------------------- errors

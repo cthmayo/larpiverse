@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ ui_text('messages') }} · LARPiverse{% endblock %}
+{% block content %}
+<section class="card inbox">
+  <h1>{{ themes[theme].inbox_icon }} {{ ui('messages') }}</h1>
+  {% if rows %}
+    <ul class="inbox-list">
+      {% for r in rows %}
+        <li class="inbox-row{{ ' unread' if r.unread else '' }}">
+          <a href="/messages/{{ r.id }}">
+            <div class="inbox-top">
+              <span class="inbox-name">{{ r.other.username }}</span>
+              <span class="inbox-world" title="{{ themes[r.other.theme].name }}">{{ themes[r.other.theme].emoji }}</span>
+              <time class="inbox-time meta" datetime="{{ r.at.isoformat() }}">{% if r.at.date() == today %}{{ r.at.strftime("%H:%M") }}{% else %}{{ r.at.strftime("%d %b") }}{% endif %}</time>
+            </div>
+            <div class="inbox-bottom">
+              <span class="inbox-preview">{% if r.mine %}{{ ui_text('you_prefix') }} {% endif %}{{ r.preview }}</span>
+              {% if r.unread %}<span class="badge">{{ r.unread if r.unread < 10 else '9+' }}</span>{% endif %}
+            </div>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="empty">{{ ui('inbox_empty') }}</p>
+  {% endif %}
+</section>
+{% endblock %}

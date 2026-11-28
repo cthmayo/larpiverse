@@ -371,3 +371,163 @@ def test_urls_in_comments_are_clickable_and_escaped():
     c.post(f"{url}/comment", data={"body": "Source: https://example.com/doc <b>bold</b>"})
     page = c.get(url).text
     assert 'href="https://example.com/doc"' in page and "&lt;b&gt;bold&lt;/b&gt;" in page
+
+
+# ---------------------------------------------------------------- direct messages
+
+FETCH = {"X-Requested-With": "fetch"}
+
+
+def _dm_db():
+    from sqlmodel import Session, select
+    from app.db import Conversation, Message, MessageTranslation, engine
+    return Session(engine), select, Conversation, Message, MessageTranslation
+
+
+def _conv_id(a, b):
+    s, select, Conversation, *_ = _dm_db()
+    with s:
+        from app.dms import pair
+        from app.db import User
+        ida = s.exec(select(User.id).where(User.username == a)).one()
+        idb = s.exec(select(User.id).where(User.username == b)).one()
+        lo, hi = pair(ida, idb)
+        c = s.exec(select(Conversation).where(Conversation.user_a_id == lo, Conversation.user_b_id == hi)).first()
+        return c.id if c else None
+
+
+def test_dm_start_send_receive_unread_and_seen():
+    from app.ui_strings import UI
+    alice = make_client("dm_alice", "pirate")
+    bob = make_client("dm_bob", "caveman")
+    assert UI["pirate"]["message_button"] in alice.get("/u/dm_bob").text           # Message button on profile
+    assert UI["pirate"]["message_button"] not in alice.get("/u/dm_alice").text     # not on your own
+
+    # Opening the chat creates nothing yet; the first message creates exactly one conversation.
+    page = alice.get("/messages/with/dm_bob")
+    assert page.status_code == 200 and _conv_id("dm_alice", "dm_bob") is None
+    r = alice.post("/messages/with/dm_bob", data={"body": "Ahoy! Fancy punting on Sunday?"}, follow_redirects=False)
+    cid = _conv_id("dm_alice", "dm_bob")
+    assert r.status_code == 303 and r.headers["location"].startswith(f"/messages/{cid}")
+    assert alice.get("/messages/with/dm_bob", follow_redirects=False).headers["location"] == f"/messages/{cid}"
+
+    # Only the two participants' worlds are translated.
+    s, select, _, Message, MessageTranslation = _dm_db()
+    with s:
+        mid = s.exec(select(Message.id).where(Message.conversation_id == cid)).one()
+        themes = set(s.exec(select(MessageTranslation.theme).where(MessageTranslation.message_id == mid)).all())
+    assert themes == {"pirate", "caveman"}
+
+    # Bob: unread badge + inbox, then reads it in his world.
+    assert bob.get("/messages/unread").json() == {"count": 1}
+    inbox = bob.get("/messages").text
+    assert "dm_alice" in inbox and "inbox-row unread" in inbox and "[Caveman] Ahoy!" in inbox
+    assert 'data-unread-badge' in bob.get("/").text
+    assert alice.get(f"/messages/{cid}/poll?after=0", headers=FETCH).json()["seen"] is False
+    thread = bob.get(f"/messages/{cid}").text
+    assert "[Caveman] Ahoy! Fancy punting on Sunday?" in thread and "[Pirate]" not in thread
+    assert bob.get("/messages/unread").json() == {"count": 0}
+    assert alice.get(f"/messages/{cid}/poll?after=0", headers=FETCH).json()["seen"] is True   # read receipt
+
+    # Bob replies via fetch: JSON with the rendered bubble; Alice's poll gets only the new one.
+    rep = bob.post(f"/messages/{cid}", data={"body": "Yes! https://example.com/punts <b>x</b>"}, headers=FETCH).json()
+    assert 'class="msg mine' in rep["html"] and 'href="https://example.com/punts"' in rep["html"]
+    assert "&lt;b&gt;x&lt;/b&gt;" in rep["html"]
+    poll = alice.get(f"/messages/{cid}/poll?after={mid}", headers=FETCH).json()
+    assert poll["last_id"] == rep["id"] and "[Pirate] Yes!" in poll["html"] and "Ahoy" not in poll["html"]
+    assert 'class="msg theirs' in poll["html"] and poll["unread_total"] == 0
+
+
+def test_dm_privacy_and_self():
+    a = make_client("dm_priv_a", "scifi")
+    b = make_client("dm_priv_b", "scifi")
+    eve = make_client("dm_eve", "scifi")
+    a.post("/messages/with/dm_priv_b", data={"body": "secret"})
+    cid = _conv_id("dm_priv_a", "dm_priv_b")
+    assert eve.get(f"/messages/{cid}").status_code == 404
+    assert eve.get(f"/messages/{cid}/poll", headers=FETCH).status_code == 404
+    assert eve.post(f"/messages/{cid}", data={"body": "hi"}).status_code == 404
+    assert "secret" not in eve.get("/messages").text
+    assert a.get("/messages/with/dm_priv_a", follow_redirects=False).headers["location"] == "/u/dm_priv_a"
+    assert a.post("/messages/with/dm_priv_a", data={"body": "me"}).status_code == 400
+    assert TestClient(app).get("/messages", follow_redirects=False).status_code == 303
+    assert b.post(f"/messages/{cid}", data={"body": "x" * 1001}, headers=FETCH).status_code == 400
+
+
+def test_dm_rate_limit():
+    from app import dms
+    a = make_client("dm_spam_a", "pirate")
+    make_client("dm_spam_b", "pirate")
+    a.post("/messages/with/dm_spam_b", data={"body": "1"})
+    cid = _conv_id("dm_spam_a", "dm_spam_b")
+    codes = [a.post(f"/messages/{cid}", data={"body": f"m{i}"}, headers=FETCH).status_code for i in range(dms.RATE_PER_MINUTE)]
+    assert codes[: dms.RATE_PER_MINUTE - 1] == [200] * (dms.RATE_PER_MINUTE - 1) and codes[-1] == 429
+
+
+def test_dm_backfill_after_world_switch(monkeypatch):
+    a = make_client("dm_bf_a", "pirate")
+    b = make_client("dm_bf_b", "victorian")
+    a.post("/messages/with/dm_bf_b", data={"body": "first"})
+    cid = _conv_id("dm_bf_a", "dm_bf_b")
+    for i in range(3):
+        b.post(f"/messages/{cid}", data={"body": f"reply {i}"}, headers=FETCH)
+    calls = []
+    real = llm.translate_messages_batch
+
+    def spy(items, theme):
+        calls.append((len(items), theme))
+        return real(items, theme)
+
+    monkeypatch.setattr(llm, "translate_messages_batch", spy)
+    a.post("/settings", data={"theme": "fantasy"})        # a switches world
+    page = a.get(f"/messages/{cid}").text
+    assert calls == [(4, "fantasy")]                       # one batch call for all 4 messages
+    assert "[High Fantasy] reply 2" in page
+    a.get(f"/messages/{cid}")
+    assert calls == [(4, "fantasy")]                       # nothing left to backfill
+
+
+def test_dm_translation_failure_and_retry(monkeypatch):
+    a = make_client("dm_fail_a", "caveman")
+    b = make_client("dm_fail_b", "scifi")
+
+    def boom(*a_, **k):
+        raise llm.TranslationError("down")
+
+    monkeypatch.setattr(llm, "translate_message", boom)
+    a.post("/messages/with/dm_fail_b", data={"body": "hello there"})
+    cid = _conv_id("dm_fail_a", "dm_fail_b")
+    assert "hello there" in b.get(f"/messages/{cid}").text  # recipient sees the original
+    page = a.get(f"/messages/{cid}").text
+    import re
+    mid = re.search(r'action="/messages/m/(\d+)/retry"', page).group(1)
+    assert b.post(f"/messages/m/{mid}/retry").status_code == 403  # only the sender can retry
+    monkeypatch.undo()
+    a.post(f"/messages/m/{mid}/retry")
+    assert "[Sci-Fi] hello there" in b.get(f"/messages/{cid}").text
+
+
+def test_dm_inbox_order_and_load_older():
+    from app import dms
+    me = make_client("dm_order_me", "fantasy")
+    make_client("dm_order_x", "fantasy")
+    make_client("dm_order_y", "fantasy")
+    me.post("/messages/with/dm_order_x", data={"body": "to x"})
+    me.post("/messages/with/dm_order_y", data={"body": "to y"})
+    inbox = me.get("/messages").text
+    assert inbox.index("dm_order_y") < inbox.index("dm_order_x")     # newest chat first
+    assert "to y" in inbox
+    cid = _conv_id("dm_order_me", "dm_order_x")
+    old_limit = dms.RATE_PER_MINUTE
+    dms.RATE_PER_MINUTE = 1000
+    try:
+        for i in range(dms.PAGE + 5):
+            me.post(f"/messages/{cid}", data={"body": f"n{i}"}, headers=FETCH)
+    finally:
+        dms.RATE_PER_MINUTE = old_limit
+    page = me.get(f"/messages/{cid}").text
+    assert 'id="load-older"' in page and "to x" not in page
+    import re
+    first = re.search(r'class="msg[^"]*" id="m(\d+)"', page).group(1)
+    older = me.get(f"/messages/{cid}?before={first}", headers=FETCH).json()
+    assert "to x" in older["html"] and older["has_older"] is False

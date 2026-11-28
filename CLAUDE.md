@@ -52,8 +52,16 @@ tests/           pytest; stub LLM (no key) + monkeypatched failures
 - **URLs in text** (post bodies, comments, bios) are rendered with the `|linkify` Jinja filter: it escapes everything, then wraps http(s) URLs in `<a class="ext-link" target="_blank" rel="noopener noreferrer nofollow ugc">`. Never use `|safe` on user/LLM text, use `|linkify`.
 - **The LLM never sees URLs.** `links.protect` swaps them for `⟦URLn⟧` tokens before rewriting (the system prompt says to copy tokens verbatim). `links.restore` puts them back, and `with_missing_appended` re-adds any link the model dropped. This stops worlds from "theming" a URL into a broken one.
 
+## DMs (direct messages)
+- Tables: `Conversation` (one row per pair, `user_a_id < user_b_id`, plus `a_/b_last_read_id` for unread counts and read receipts), `Message`, `MessageTranslation`. Logic lives in `app/dms.py`, and routes are in main.py under "direct messages".
+- **Translation:** a message is rewritten only into the **two participants' current worlds** (`llm.translate_message`, with the last 4 themed messages as context for name consistency, and URLs shielded as for posts). If a viewer switches world, opening the chat runs `dms.backfill`: one `llm.translate_messages_batch` call for up to 20 messages missing their world. Older ones show the original.
+- **Real-time is polling** (no websockets on Vercel serverless). `static/dm.js` polls `/messages/{id}/poll?after=` every 4s (15s after a quiet minute, paused while the tab is hidden), appends server-rendered bubbles (`_bubbles.html`), dedupes by id, and updates "Seen" and the badge. Sending is `fetch` with header `X-Requested-With: fetch`, which returns JSON with bubble HTML. Without JS it's a plain form POST and redirect. The first message to someone posts to `/messages/with/{name}`, which creates the conversation (none exists before).
+- The top-bar inbox icon is per world (`THEMES[...]["inbox_icon"]`), and its badge is `unread_total` (one query in `render()`), refreshed every 30s by app.js.
+- **Limits:** 1000 characters per message, **8 messages a minute per user** (429 with a themed `slow_down` message), so one person can't drain the shared free LLM quota.
+- Routes that return JSON from an HTML route must return `JSONResponse(...)`, not a dict.
+
 ## Routes
-`/register` `/login` `/logout` `/settings` (theme switch + bio form → `POST /settings/bio`), `/u/{name}` (profile), `/` (feed, `?sort=hot|new|top`), `/submit`, `/p/{id}`, `/p/{id}/comment` (form field `parent_id` for replies), `/p/{id}/retry`, `/c/{id}/retry`, `GET /healthz` (DB kind and model chain, no secrets), `POST /vote` (JSON `{type: post|comment, id, value: 1|-1}`; repeating the same vote clears it).
+`/register` `/login` `/logout` `/settings` (theme switch + bio form → `POST /settings/bio`), `/u/{name}` (profile), `/messages` (inbox), `/messages/{id}` (thread; `/poll`, `?before=` for older), `/messages/with/{name}`, `/messages/unread`, `/` (feed, `?sort=hot|new|top`), `/submit`, `/p/{id}`, `/p/{id}/comment` (form field `parent_id` for replies), `/p/{id}/retry`, `/c/{id}/retry`, `GET /healthz` (DB kind and model chain, no secrets), `POST /vote` (JSON `{type: post|comment, id, value: 1|-1}`; repeating the same vote clears it).
 
 ## Env vars (`.env`, see `.env.example`)
 `LLM_API_KEY`, `LLM_BASE_URL` (default Groq), `LLM_MODEL`, `LLM_FALLBACK_MODELS`, `GEMINI_API_KEY`, `SECRET_KEY`, `DATABASE_URL`. `VERCEL=1` is set automatically on Vercel; it turns on secure cookies and, with no DB URL, an ephemeral `/tmp` SQLite.

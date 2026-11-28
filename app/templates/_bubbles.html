@@ -1,0 +1,23 @@
+{#- Chat bubbles. Used by the thread page and returned as HTML by send/poll/load-older.
+    msgs: bubble_views(); prev_day: the day of the message just before this batch (to avoid a duplicate day separator). -#}
+{%- set ns = namespace(day=prev_day, prev_mine=None) -%}
+{%- for m in msgs %}
+  {%- if m.day != ns.day %}
+<li class="day-sep" data-day="{{ m.day }}"><span>{% if m.day == today %}{{ ui('today') }}{% elif (today - m.day).days == 1 %}{{ ui('yesterday') }}{% else %}{{ m.created_at.strftime("%d %b %Y") }}{% endif %}</span></li>
+    {%- set ns.day = m.day %}{% set ns.prev_mine = None %}
+  {%- endif %}
+<li class="msg {{ 'mine' if m.mine else 'theirs' }}{{ ' grouped' if ns.prev_mine == m.mine else '' }}" id="m{{ m.id }}" data-id="{{ m.id }}" data-day="{{ m.day }}">
+  <div class="bubble">
+    <div class="bubble-text">{{ m.text|linkify }}</div>
+    {%- if m.status == "failed" %}
+      <div class="bubble-note">{{ ui('translation_failed') }}
+        {%- if m.mine %} <form method="post" action="/messages/m/{{ m.id }}/retry" class="inline"><button class="link">{{ ui('retry') }}</button></form>{% endif %}
+      </div>
+    {%- elif m.mine and m.translated %}
+      <details class="bubble-original"><summary>{{ ui('show_original') }}</summary><div>{{ m.original|linkify }}</div></details>
+    {%- endif %}
+    <time class="bubble-time" datetime="{{ m.created_at.isoformat() }}">{{ m.created_at.strftime("%H:%M") }}</time>
+  </div>
+</li>
+  {%- set ns.prev_mine = m.mine %}
+{%- endfor %}

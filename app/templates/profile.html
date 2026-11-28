@@ -30,6 +30,10 @@
 
   {% if is_owner %}
     <a class="btn" href="/settings#bio">{{ ui('edit_profile') }}</a>
+  {% elif user %}
+    <a class="btn message-btn" href="/messages/with/{{ owner.username }}">{{ themes[theme].inbox_icon }} {{ ui('message_button') }}</a>
+  {% else %}
+    <a class="btn" href="/login">{{ themes[theme].inbox_icon }} {{ ui('message_button') }}</a>
   {% endif %}
 </section>
 

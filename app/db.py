@@ -100,6 +100,37 @@ class ProfileTranslation(SQLModel, table=True):
     bio: str
 
 
+class Conversation(SQLModel, table=True):
+    """A one-to-one DM thread. user_a_id < user_b_id, so each pair has exactly one row.
+    a_/b_last_read_id drive unread counts and read receipts ('Seen')."""
+    __table_args__ = (UniqueConstraint("user_a_id", "user_b_id"),)
+    id: Optional[int] = Field(default=None, primary_key=True)
+    user_a_id: int = Field(foreign_key="user.id", index=True)
+    user_b_id: int = Field(foreign_key="user.id", index=True)
+    created_at: datetime = Field(default_factory=_utcnow)
+    last_message_at: datetime = Field(default_factory=_utcnow, index=True)
+    a_last_read_id: int = 0
+    b_last_read_id: int = 0
+
+
+class Message(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    conversation_id: int = Field(foreign_key="conversation.id", index=True)
+    sender_id: int = Field(foreign_key="user.id", index=True)
+    original_body: str = Field(max_length=1000)
+    status: str = "pending"  # pending | done | failed
+    created_at: datetime = Field(default_factory=_utcnow, index=True)
+
+
+class MessageTranslation(SQLModel, table=True):
+    """Only the participants' worlds are stored (plus backfills when someone switches world)."""
+    __table_args__ = (UniqueConstraint("message_id", "theme"),)
+    id: Optional[int] = Field(default=None, primary_key=True)
+    message_id: int = Field(foreign_key="message.id", index=True)
+    theme: str
+    body: str
+
+
 class Vote(SQLModel, table=True):
     __table_args__ = (UniqueConstraint("user_id", "target_type", "target_id"),)
     id: Optional[int] = Field(default=None, primary_key=True)

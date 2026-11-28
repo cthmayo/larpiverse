@@ -7,6 +7,7 @@ Themed UI words live in app/ui_strings.py.
 
 THEMES: dict[str, dict[str, str]] = {
     "scifi": {
+        "inbox_icon": "📡",
         "fonts": "family=VT323&family=Share+Tech+Mono",
         "name": "Sci-Fi",
         "emoji": "🚀",
@@ -18,6 +19,7 @@ THEMES: dict[str, dict[str, str]] = {
         ),
     },
     "pirate": {
+        "inbox_icon": "🦜",
         "fonts": "family=Pirata+One&family=Kalam:wght@400;700",
         "name": "Pirate",
         "emoji": "🏴‍☠️",
@@ -29,6 +31,7 @@ THEMES: dict[str, dict[str, str]] = {
         ),
     },
     "victorian": {
+        "inbox_icon": "✉️",
         "fonts": "family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&family=EB+Garamond:ital,wght@0,400;0,600;1,400",
         "name": "Victorian",
         "emoji": "🎩",
@@ -40,6 +43,7 @@ THEMES: dict[str, dict[str, str]] = {
         ),
     },
     "fantasy": {
+        "inbox_icon": "🐦‍⬛",
         "fonts": "family=Cinzel+Decorative:wght@700&family=Cinzel:wght@500;700&family=EB+Garamond:ital,wght@0,400;0,600;1,400",
         "name": "High Fantasy",
         "emoji": "🐉",
@@ -51,6 +55,7 @@ THEMES: dict[str, dict[str, str]] = {
         ),
     },
     "caveman": {
+        "inbox_icon": "🥁",
         "fonts": "family=Rubik+Dirt&family=Rubik:wght@500;700",
         "name": "Caveman",
         "emoji": "🦴",

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{{ other.username }} · {{ ui_text('messages') }} · LARPiverse{% endblock %}
+{% block body_class %}chat-page{% endblock %}
+{% block content %}
+<section class="chat card" id="chat"
+  data-conv-id="{{ conv.id if conv else '' }}"
+  data-last-id="{{ msgs[-1].id if msgs else 0 }}"
+  data-last-day="{{ msgs[-1].day if msgs else '' }}"
+  data-first-id="{{ msgs[0].id if msgs else '' }}"
+  data-slow-down="{{ ui_text('slow_down') }}"
+  data-translating="{{ ui_text('translating') }}">
+  <header class="chat-head">
+    <a class="chat-back" href="/messages" aria-label="{{ ui_text('messages') }}">←</a>
+    <div class="chat-who">
+      <a class="chat-name" href="/u/{{ other.username }}">{{ other.username }}</a>
+      <span class="meta">{{ ui('hails_from') }} {{ themes[other.theme].emoji }} {{ themes[other.theme].name }}</span>
+    </div>
+  </header>
+
+  <div class="chat-scroll" id="chat-scroll">
+    {% if has_older %}
+      <button class="link load-older" id="load-older" type="button">{{ ui('load_older') }}</button>
+    {% endif %}
+    <ul class="chat-list" id="chat-list">
+      {% if msgs %}
+        {% set prev_day = None %}
+        {% include "_bubbles.html" %}
+      {% else %}
+        <li class="chat-empty empty">{{ ui('no_messages_yet') }}</li>
+      {% endif %}
+    </ul>
+    <p class="seen meta" id="seen" {% if not seen %}hidden{% endif %}>✓ {{ ui('seen') }}</p>
+  </div>
+  <button class="new-pill" id="new-pill" type="button" hidden>↓ {{ ui('new_messages_pill') }}</button>
+
+  <form class="composer" id="composer" method="post"
+        action="{{ '/messages/%d' % conv.id if conv else '/messages/with/' ~ other.username }}">
+    <textarea name="body" id="composer-text" rows="1" maxlength="{{ max_message }}" required
+              placeholder="{{ ui_text('type_message') }}" aria-label="{{ ui_text('type_message') }}"></textarea>
+    <span class="composer-count meta" id="composer-count" hidden></span>
+    <button class="btn send-btn" type="submit">{{ ui('send') }}</button>
+  </form>
+  <p class="error chat-error" id="chat-error" hidden></p>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', path='dm.js') }}?v={{ asset_v }}"></script>{% endblock %}
