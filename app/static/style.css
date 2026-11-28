@@ -80,6 +80,7 @@ input, textarea { font-family: var(--font-body); font-size: 1rem; padding: 8px 1
 .theme-option[data-preview="victorian"] { background: #f3ead6; color: #3b2316; font-family: "IM Fell English SC", serif; font-size: 1.1rem; }
 .theme-option[data-preview="fantasy"] { background: #e8d9b0; color: #3d2a12; font-family: "Cinzel", serif; font-weight: 700 !important; }
 .theme-option[data-preview="caveman"] { background: #8a8580; color: #f2ece2; font-family: "Rubik Dirt", sans-serif; font-size: 1.15rem; }
+.theme-option[data-preview="romcom"] { background: linear-gradient(135deg, #ffe0ea, #ff9ab5); color: #7a0f2e; font-family: "Pacifico", cursive; font-weight: 400 !important; font-size: 1.1rem; }
 
 .sortbar { display: flex; width: fit-content; max-width: 100%; gap: 6px 18px; margin-bottom: 12px; flex-wrap: wrap; font-family: var(--font-ui);
   background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 14px; }
@@ -255,5 +256,7 @@ body.chat-page .container { flex: 1; min-height: 0; width: 100%; display: flex; 
   body.chat-page .topbar { padding: 6px 12px; }
   .chat { border-radius: 0 !important; border-left: 0; border-right: 0; }
   .bubble { max-width: 85%; }
-  .composer .send-btn { padding: 0 14px; }
+  .composer .send-btn { padding: 0 14px; white-space: nowrap; max-width: 40%; }
+  .composer textarea { min-width: 0; }
+  .composer textarea::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }

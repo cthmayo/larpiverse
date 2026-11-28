@@ -13,10 +13,11 @@ These are on top of the basic version (text posts, login, comments, votes, theme
 - [ ] **DM extras:** unsend/delete messages, **block & report** users (important once the site is public), typing indicator, group chats, message search, reactions.
 - [ ] **Real-time without polling:** a hosted pub/sub (e.g. Pusher/Ably free tier) or Vercel-compatible SSE, for instant delivery and typing indicators, plus push/email notifications for new messages.
 - [ ] **Stories.** Short posts that expire after 24h, rewritten the same way.
+- [x] **💘 Rom-Com world** added 2026-11-28 (sixth world: flirty, cheesy, PG).
 - [ ] **More preset themes** (not custom ones): e.g. Noir detective, Wild West, Cyberpunk, Ancient Rome, Shakespearean, Superhero, Post-apocalyptic. Each one needs a `THEMES` entry, a `UI` word list and a `skins.css` skin (see CLAUDE.md "Adding a world"). Old posts need their missing themes filled in (see the backfill item below).
 
 ## Other ideas
-- [ ] Backfill job: rewrite existing posts and comments for newly added themes (an admin command or a Vercel Cron that goes in batches to stay within rate limits).
+- [x] Backfill job: `scripts/backfill.py --theme <key>` rewrites existing posts, comments and bios into a newly added world, in batches with a sleep for rate limits. (A Vercel Cron version could run it automatically.)
 - [ ] Subforums ("guilds" / "crews" / "tribes"), named in each theme.
 - [ ] Usernames shown in each theme (a stable, LLM-generated alias per user per theme).
 - [ ] Notifications for replies.

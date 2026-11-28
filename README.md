@@ -2,7 +2,7 @@
 
 *A social network where everyone is LARPing in a different world.*
 
-Pick a world when you join: 🚀 Sci-Fi, 🏴‍☠️ Pirate, 🎩 Victorian, 🐉 High Fantasy or 🦴 Caveman. Post and comment in plain language. An LLM rewrites everything into every world while keeping the meaning, so a post about your cat knocking your phone off the table becomes a tale of a dragon toppling a scrying orb, or a mammoth knocking over talking rock. Comments are rewritten using the post as context, so names and places stay consistent throughout a thread.
+Pick a world when you join: 🚀 Sci-Fi, 🏴‍☠️ Pirate, 🎩 Victorian, 🐉 High Fantasy, 🦴 Caveman or 💘 Rom-Com. Post and comment in plain language. An LLM rewrites everything into every world while keeping the meaning, so a post about your cat knocking your phone off the table becomes a tale of a dragon toppling a scrying orb, or a mammoth knocking over talking rock. Comments are rewritten using the post as context, so names and places stay consistent throughout a thread.
 
 Built at CamHack 2026.
 

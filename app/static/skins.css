@@ -400,6 +400,116 @@ body[data-theme="caveman"] .bubble { border-radius: 18px 10px 20px 8px !importan
 body[data-theme="caveman"] .msg.theirs .bubble { background: #a39e98; border: 0; box-shadow: inset 2px 2px 0 rgba(255,255,255,.25), inset -2px -2px 0 rgba(0,0,0,.25); }
 body[data-theme="caveman"] .msg.mine .bubble { box-shadow: inset 2px 2px 0 rgba(255,255,255,.25), inset -2px -2px 0 rgba(0,0,0,.3); text-shadow: none; }
 
+/* ============================== 💘 ROM-COM ============================== */
+body[data-theme="romcom"] {
+  --bg: #ff8fab;
+  --card: #fff7f3;
+  --text: #4a1426;
+  --muted: #9b4d66;
+  --accent: #d6204e;
+  --accent-text: #ffffff;
+  --border: #f4a6bb;
+  --up: #e11d48;
+  --down: #7c6f75;
+  --warn: #b4235a;
+  --error: #b00030;
+  --input-bg: #fff0f4;
+  --topbar-bg: linear-gradient(90deg, #b3123d, #e0335f 55%, #ff6b8b);
+  --topbar-text: #ffffff;
+  --topbar-link: #ffe4ec;
+  --topbar-muted: #ffd1dc;
+  --font-body: "Nunito", system-ui, sans-serif;
+  --font-head: "Pacifico", cursive;
+  --font-ui: "Nunito", system-ui, sans-serif;
+  --radius: 18px;
+  --btn-radius: 999px;
+  --tip-bg: #7a0f2e;
+  --tip-text: #ffffff;
+  font-size: 17px;
+}
+/* backdrop: pink-to-red glow with two layers of hearts floating upwards */
+body[data-theme="romcom"] .backdrop {
+  background: radial-gradient(ellipse at 30% 10%, #ffd1dc 0%, transparent 55%),
+              radial-gradient(ellipse at 80% 90%, #ff4d7d 0%, transparent 60%),
+              linear-gradient(160deg, #ffb3c6, #ff7096 55%, #e0335f);
+}
+body[data-theme="romcom"] .backdrop::before,
+body[data-theme="romcom"] .backdrop::after { content: ""; position: absolute; inset: 0; }
+body[data-theme="romcom"] .backdrop::before { background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='320' height='640'><path d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z' fill='%23ffffff' opacity='0.55' transform='translate(20 40) scale(1.2) rotate(-15 12 12)'/><path d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z' fill='%23ffd1dc' opacity='0.7' transform='translate(210 150) scale(0.8) rotate(12 12 12)'/><path d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z' fill='%23ffffff' opacity='0.4' transform='translate(90 300) scale(1.6) rotate(8 12 12)'/><path d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z' fill='%23ffb3c6' opacity='0.6' transform='translate(250 430) scale(1.0) rotate(-20 12 12)'/><path d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z' fill='%23ffffff' opacity='0.6' transform='translate(40 560) scale(0.7) rotate(18 12 12)'/><path d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z' fill='%23ffd1dc' opacity='0.45' transform='translate(160 520) scale(1.3) rotate(-6 12 12)'/></svg>"); background-size: 320px 640px; animation: romcom-float 38s linear infinite; }
+body[data-theme="romcom"] .backdrop::after { background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='520'><path d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z' fill='%23ffffff' opacity='0.5' transform='translate(60 90) scale(0.5) rotate(10 12 12)'/><path d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z' fill='%23ffffff' opacity='0.45' transform='translate(200 260) scale(0.6) rotate(-12 12 12)'/><path d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z' fill='%23ffe4ec' opacity='0.6' transform='translate(120 420) scale(0.45) rotate(5 12 12)'/></svg>"); background-size: 260px 520px; animation: romcom-float-2 24s linear infinite; }
+@keyframes romcom-float { from { background-position: 0 0; } to { background-position: 0 -640px; } }
+@keyframes romcom-float-2 { from { background-position: 40px 0; } to { background-position: 40px -520px; } }
+@keyframes romcom-pulse { 0% { transform: scale(1); } 40% { transform: scale(1.45); } 100% { transform: scale(1); } }
+@keyframes romcom-wink { 0%, 92%, 100% { opacity: 1; } 95% { opacity: .2; } }
+
+body[data-theme="romcom"] .topbar { background: var(--topbar-bg); border-bottom: 0; box-shadow: 0 4px 18px rgba(179, 18, 61, .35); }
+body[data-theme="romcom"] .brand { font-size: 1.7rem; font-weight: 400; text-shadow: 0 2px 0 rgba(122, 15, 46, .35); }
+body[data-theme="romcom"] .brand-name::after { content: " 😉"; font-size: .8em; display: inline-block; animation: romcom-wink 5s infinite; }
+body[data-theme="romcom"] nav { font-weight: 800; }
+body[data-theme="romcom"] .topbar .btn { background: #ffffff; color: var(--accent); }
+
+/* cards: love letters with a dotted lace edge, a heart seal, and a cheeky tilt */
+body[data-theme="romcom"] .card,
+body[data-theme="romcom"] .sortbar,
+body[data-theme="romcom"] .banner {
+  background: radial-gradient(circle at 100% 0, rgba(255, 179, 198, .35), transparent 40%), var(--card);
+  border: 3px dotted var(--border);
+  box-shadow: 0 0 0 4px var(--card), 0 10px 24px rgba(122, 15, 46, .28);
+}
+body[data-theme="romcom"] .card { position: relative; }
+body[data-theme="romcom"] .feed > .card:nth-child(odd) { transform: rotate(-.5deg); }
+body[data-theme="romcom"] .feed > .card:nth-child(even) { transform: rotate(.5deg); }
+body[data-theme="romcom"] .feed > .card::after,
+body[data-theme="romcom"] .post-full::after,
+body[data-theme="romcom"] .profile::after {
+  content: ""; position: absolute; top: -10px; right: 14px; width: 26px; height: 26px;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z' fill='%23e11d48'/><path d='M8 8.5c0-1 .8-1.8 1.8-1.8' stroke='%23ffffff' stroke-width='1.2' fill='none' stroke-linecap='round' opacity='.8'/></svg>") center / contain no-repeat; filter: drop-shadow(0 2px 2px rgba(122, 15, 46, .35)); transform: rotate(14deg);
+}
+body[data-theme="romcom"] .card h1 { font-weight: 400; color: #b3123d; font-size: 1.8rem; }
+body[data-theme="romcom"] .post-title { font-family: "Nunito", sans-serif; font-weight: 800; color: #7a0f2e; font-size: 1.12rem; }
+body[data-theme="romcom"] .post-title:hover { text-decoration: none; }
+body[data-theme="romcom"] .post-title:hover::after { content: " 😳"; }
+body[data-theme="romcom"] .meta { color: var(--muted); }
+body[data-theme="romcom"] .text { line-height: 1.6; }
+body[data-theme="romcom"] .sortbar a { font-weight: 800; }
+body[data-theme="romcom"] .sortbar a.active { color: var(--accent); border-bottom: 2px dotted var(--accent); }
+body[data-theme="romcom"] .sortbar a.active::after { content: " ♥"; }
+
+/* buttons: pink pills */
+body[data-theme="romcom"] .btn { background: linear-gradient(180deg, #ff5c85, #d6204e); font-weight: 800; box-shadow: 0 3px 0 #9e1238, 0 6px 12px rgba(158, 18, 56, .3); }
+body[data-theme="romcom"] .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #9e1238; }
+
+/* votes: heart up, broken heart down; a heartbeat when you swoon */
+body[data-theme="romcom"] .vote .arrow { font-size: 0; }
+body[data-theme="romcom"] .vote.up .arrow::before { content: "♥"; font-size: 1.25rem; }
+body[data-theme="romcom"] .vote.down .arrow::before { content: "💔"; font-size: .95rem; filter: grayscale(1); opacity: .55; }
+body[data-theme="romcom"] .vote.down.active .arrow::before { filter: none; opacity: 1; }
+body[data-theme="romcom"] .vote.up { color: #f4a6bb; }
+body[data-theme="romcom"] .vote.up.active { color: var(--up); }
+body[data-theme="romcom"] .vote.up.active .arrow::before { display: inline-block; animation: romcom-pulse .5s ease-out; }
+body[data-theme="romcom"] .comments { border-left: 2px dotted var(--border); }
+body[data-theme="romcom"] input, body[data-theme="romcom"] textarea { border: 2px solid #f9c4d2; }
+body[data-theme="romcom"] input:focus, body[data-theme="romcom"] textarea:focus { outline: 2px solid #ff8fab; }
+
+/* profile + chat */
+body[data-theme="romcom"] .profile { text-align: center; }
+body[data-theme="romcom"] .profile-stats { justify-content: center; }
+body[data-theme="romcom"] .profile-kicker { color: var(--accent); font-weight: 800; }
+body[data-theme="romcom"] .profile-bio { border-top: 2px dotted var(--border); border-bottom: 2px dotted var(--border); }
+body[data-theme="romcom"] .profile-bio .text { font-style: italic; }
+body[data-theme="romcom"] .section-heading { font-family: "Pacifico", cursive; font-weight: 400; color: #ffffff; font-size: 1.5rem; text-shadow: 0 2px 6px rgba(122, 15, 46, .5); }
+body[data-theme="romcom"] .msg.mine .bubble { background: linear-gradient(135deg, #ff5c85, #d6204e); border-radius: 20px 20px 6px 20px; }
+body[data-theme="romcom"] .msg.theirs .bubble { background: #ffe4ec; border: 0; border-radius: 20px 20px 20px 6px; }
+body[data-theme="romcom"] .day-sep span { border: 2px dotted var(--border); color: var(--accent); }
+body[data-theme="romcom"] .composer textarea { border-radius: 999px; }
+body[data-theme="romcom"] .badge { background: #ffffff; color: #d6204e; }
+body[data-theme="romcom"] .inbox-link .badge { box-shadow: 0 0 0 2px #d6204e; }
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-theme="romcom"] .backdrop::before, body[data-theme="romcom"] .backdrop::after,
+  body[data-theme="romcom"] .brand-name::after, body[data-theme="romcom"] .vote.up.active .arrow::before { animation: none; }
+}
+
 /* ============================== 📱 PHONES ==============================
    Same specificity as the theme rules above, so these (later) win on small screens. */
 @media (max-width: 560px) {
@@ -426,6 +536,10 @@ body[data-theme="caveman"] .msg.mine .bubble { box-shadow: inset 2px 2px 0 rgba(
   body[data-theme="caveman"] .post-title { font-size: 1.25rem; }
   body[data-theme="caveman"] .brand { font-size: 1.4rem; }
   body[data-theme="caveman"] .sortbar { font-size: 1rem; }
+  body[data-theme="romcom"] .card h1 { font-size: 1.45rem; }
+  body[data-theme="romcom"] .brand { font-size: 1.3rem; }
+  body[data-theme="romcom"] .post-title { font-size: 1.05rem; }
+  body[data-theme="romcom"] .feed > .card:nth-child(odd), body[data-theme="romcom"] .feed > .card:nth-child(even) { transform: none; }
   body[data-theme="victorian"] .post-body::first-letter,
   body[data-theme="fantasy"] .post-body::first-letter { font-size: 2.6em; }
 }

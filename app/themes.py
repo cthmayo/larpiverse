@@ -66,6 +66,23 @@ THEMES: dict[str, dict[str, str]] = {
             "(e.g. 'Bob' -> 'Bok'). Complex ideas get simplified but keep the meaning."
         ),
     },
+    "romcom": {
+        "inbox_icon": "💌",
+        "fonts": "family=Pacifico&family=Nunito:wght@400;600;800",
+        "name": "Rom-Com",
+        "emoji": "💘",
+        "style": (
+            "A cheesy romantic comedy. Everything is lightly flirtatious, swoony and a bit awkward: "
+            "meet-cutes, blushing, butterflies, dramatic pauses, 'wait, is this a date?' energy, "
+            "harmless double meanings that get flustered and walked back, pet names, and the "
+            "occasional ❤️/😘/😳/💕 emoji. Comedy first: clumsy, over-the-top and self-aware, like "
+            "the narrator of a rom-com. Names become rom-com leads (e.g. 'Bob' -> 'Bob, the "
+            "charming barista with the dimples'). Places become romantic settings. Keep it PG and "
+            "wholesome: no sexual content, nothing explicit, nothing pushy, possessive or creepy. "
+            "If the original is serious, sad or angry, keep that meaning and tone clearly, and only "
+            "add a gentle romantic flavour."
+        ),
+    },
 }
 
 DEFAULT_THEME = "fantasy"

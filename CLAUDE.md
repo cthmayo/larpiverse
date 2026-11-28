@@ -4,7 +4,7 @@ CamHack 2026 project (CUCaTS hackathon, 28–29 Nov 2026, Cambridge Guildhall). 
 
 ## Concept
 A Reddit-style social network where every user lives in a different themed world.
-- On sign-up the user picks a **theme**. Defaults: **Sci-Fi, Pirate, Victorian, High Fantasy, Caveman**. It can be changed later in Settings.
+- On sign-up the user picks a **theme**. Worlds: **Sci-Fi, Pirate, Victorian, High Fantasy, Caveman, Rom-Com** (Rom-Com's style guide is flirty but explicitly PG, never pushy, and keeps serious or sad messages sincere; keep that guardrail, since it also applies to DMs from strangers). It can be changed later in Settings.
 - Users write posts and comments in plain language. These are stored in one central database and can be **upvoted, downvoted and commented on** (threaded comments). There are accounts with username and password.
 - **The twist:** every post and comment goes through an LLM that **rewrites the text into every theme** while keeping the basic meaning. Each user reads the whole site in their own theme.
 - **Consistency:** when a comment is rewritten, the LLM is also given that theme's version of the post (and of the parent comment, if it's a reply). Names and in-world terms then stay the same across a thread, e.g. "Bob" becomes the same pirate name everywhere.
@@ -82,6 +82,7 @@ pytest -q                       # LIVE_LLM_KEY=<key> pytest -s -k live  to try t
 - UI words: never hard-code English in templates. Use `{{ ui('key') }}`, which renders the themed word in `<span class="ui" data-en="English">`. Use `{{ ui_text('key') }}` for attributes like placeholder/title, and `{{ ui_count(n) }}` for "3 comments". Every key in `UI_EN` must exist for every theme (a test enforces this). Desktop shows the English on hover (CSS `::after`, only on `hover: hover` devices). Phones show it on a **long-press** (app.js), which suppresses the click that follows.
 - **Adding a world** = a `THEMES` entry (name, emoji, style, fonts) + a `UI[theme]` dict + a `skins.css` block + a preview swatch in style.css (`.theme-option[data-preview=…]`).
 - **Phones (≤560px):** nav collapses to "+ New post" plus a ☰ menu (`.desktop-only` / `.mobile-only`), Hot/New/Top become 3 equal tabs, and the picker is one column. Per-world phone font sizes live in the `📱 PHONES` block at the end of skins.css. Use `.nw` (nowrap) for phrases that must not split, like "3 hollers" or "by name". Check 360px and 390px for horizontal overflow after layout changes.
+- After adding a world, existing content has no version in it. Run `python scripts/backfill.py --theme <key>` (set `DATABASE_URL` to the Neon URL to backfill the live site; it sleeps between calls for the rate limit). DMs backfill themselves when opened.
 - Screenshot every world after visual changes: Playwright is a dev-only tool here (installed in .venv, not in requirements.txt).
 
 ## Conventions

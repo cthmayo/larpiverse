@@ -190,15 +190,16 @@ def test_ui_markup_escapes_and_carries_english():
 
 
 def test_each_world_renders_its_own_words_and_fonts():
+    from markupsafe import escape
     from app.ui_strings import UI
     for theme in THEMES:
         c = make_client(f"look_{theme}", theme)
         url = c.post("/submit", data={"title": "Look", "body": "Body text"}, follow_redirects=False).headers["location"]
         for page in (c.get("/").text, c.get(url).text):
             assert f'data-theme="{theme}"' in page
-            assert UI[theme]["log_out"] in page and 'data-en="Log out"' in page
+            assert str(escape(UI[theme]["log_out"])) in page and 'data-en="Log out"' in page
             assert THEMES[theme]["fonts"].split("&")[0] in page  # this world's Google Font is loaded
-        assert UI[theme]["hot"] in c.get("/").text
+        assert str(escape(UI[theme]["hot"])) in c.get("/").text
     assert all(THEMES[t]["fonts"].split("&")[0] in c.get("/settings").text for t in THEMES)  # picker previews
 
 
@@ -576,3 +577,36 @@ def test_dm_send_returns_quickly_and_saved_when_llm_fails(monkeypatch):
     data = r.json()
     assert "are you there?" in data["html"] and "/retry" in data["html"]
     assert 'data-original="are you there?"' in data["html"]   # lets the browser confirm a send it lost track of
+
+
+def test_backfill_script_fills_a_new_world(monkeypatch):
+    """Simulate content created before a world existed, then backfill that world."""
+    import importlib.util, pathlib
+    from sqlmodel import Session, select
+    from app.db import CommentTranslation, PostTranslation, ProfileTranslation, engine
+    c = make_client("bf_author", "pirate")
+    pid = int(c.post("/submit", data={"title": "Old post"}, follow_redirects=False).headers["location"].split("/")[-1])
+    c.post(f"/p/{pid}/comment", data={"body": "old comment"})
+    c.post("/settings/bio", data={"bio": "old bio"})
+    with Session(engine) as s:  # pretend romcom didn't exist yet: drop its rows for this content
+        for model, col, val in ((PostTranslation, PostTranslation.post_id, pid),):
+            for r in s.exec(select(model).where(col == val, model.theme == "romcom")):
+                s.delete(r)
+        for r in s.exec(select(CommentTranslation).where(CommentTranslation.theme == "romcom")):
+            s.delete(r)
+        for r in s.exec(select(ProfileTranslation).where(ProfileTranslation.theme == "romcom")):
+            s.delete(r)
+        s.commit()
+    spec = importlib.util.spec_from_file_location("backfill", pathlib.Path(__file__).parents[1] / "scripts" / "backfill.py")
+    backfill = importlib.util.module_from_spec(spec); spec.loader.exec_module(backfill)
+    with Session(engine) as s:
+        before = len(backfill.missing(s, "romcom"))
+    assert before >= 3
+    assert backfill.main(["--theme", "romcom", "--limit", "1", "--sleep", "0"])["done"] == 1      # --limit respected
+    counts = backfill.main(["--theme", "romcom", "--sleep", "0"])
+    assert counts["done"] == before - 1 and counts["failed"] == 0
+    with Session(engine) as s:
+        assert backfill.missing(s, "romcom") == []
+        rows = s.exec(select(PostTranslation).where(PostTranslation.post_id == pid, PostTranslation.theme == "romcom")).all()
+        assert len(rows) == 1 and rows[0].title == "[Rom-Com] Old post"                          # no duplicates
+    assert backfill.main(["--theme", "romcom", "--sleep", "0"])["done"] == 0                     # idempotent
