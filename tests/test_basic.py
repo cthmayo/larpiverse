@@ -33,6 +33,22 @@ def test_register_login_logout():
     assert r.status_code == 303
 
 
+def test_stale_cookie_for_reused_id_is_rejected():
+    from app.auth import current_user
+    from app.db import Session, User, engine
+
+    class FakeRequest:  # cookie claims user #1 but was issued for someone else
+        def __init__(self, uid):
+            self.session = {"user_id": uid, "username": "someone_from_old_db"}
+
+    make_client("victim1", "pirate")
+    with Session(engine) as s:
+        uid = s.exec(__import__("sqlmodel").select(User.id).where(User.username == "victim1")).one()
+        req = FakeRequest(uid)
+        assert current_user(req, s) is None
+        assert req.session == {}
+
+
 def test_duplicate_username_rejected():
     make_client("dupe", "scifi")
     r = TestClient(app).post("/register", data={"username": "Dupe", "password": "secret123", "theme": "scifi"})

@@ -23,13 +23,17 @@ def current_user(request: Request, session: Session) -> User | None:
     if user_id is None:
         return None
     user = session.get(User, user_id)
-    if user is None:
+    # Also check the username, so a stale cookie (e.g. from a wiped/reset database where
+    # IDs were reused) can never log someone in as a different person.
+    if user is None or request.session.get("username") != user.username:
         request.session.clear()
+        return None
     return user
 
 
 def login(request: Request, user: User) -> None:
     request.session["user_id"] = user.id
+    request.session["username"] = user.username
 
 
 def logout(request: Request) -> None:
