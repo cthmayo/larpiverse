@@ -117,6 +117,38 @@ def test_settings_switch_theme():
     assert "[Sci-Fi] Switch" in c.get(url).text
 
 
+def test_fallback_model_used_when_main_fails(monkeypatch):
+    monkeypatch.setenv("LLM_API_KEY", "fake")
+    monkeypatch.setenv("LLM_MODEL", "main-model")
+    monkeypatch.setenv("LLM_FALLBACK_MODELS", "broken-json-model, good-model")
+    calls = []
+
+    def fake_call(prompt, model):
+        calls.append(model)
+        if model == "main-model":
+            raise RuntimeError("429 rate limit")
+        if model == "broken-json-model":
+            return {"pirate": {"title": "only one theme"}}  # incomplete -> must fall through
+        return {t: {"title": f"{t} title", "body": ""} for t in THEMES}
+
+    monkeypatch.setattr(llm, "_call_json", fake_call)
+    out = llm.translate_post("Hello", "")
+    assert calls == ["main-model", "broken-json-model", "good-model"]
+    assert out["caveman"]["title"] == "caveman title"
+
+
+def test_all_models_failing_raises(monkeypatch):
+    monkeypatch.setenv("LLM_API_KEY", "fake")
+    monkeypatch.setenv("LLM_FALLBACK_MODELS", "")
+
+    def boom(prompt, model):
+        raise RuntimeError("down")
+
+    monkeypatch.setattr(llm, "_call_json", boom)
+    with pytest.raises(llm.TranslationError, match="all models failed"):
+        llm.translate_comment("hi", {})
+
+
 @pytest.mark.skipif(not os.getenv("LIVE_LLM_KEY"), reason="set LIVE_LLM_KEY to hit the real LLM")
 def test_live_llm(monkeypatch):
     monkeypatch.setenv("LLM_API_KEY", os.environ["LIVE_LLM_KEY"])

@@ -66,7 +66,7 @@ def render(request: Request, name: str, session: Session, status_code: int = 200
 def healthz():
     """Deployment sanity check (no secrets): which DB and whether an LLM key is configured."""
     return {"db": DB_KIND, "db_ephemeral": DB_IS_EPHEMERAL, "llm_configured": bool(os.getenv("LLM_API_KEY")),
-            "llm_model": os.getenv("LLM_MODEL", llm.DEFAULT_MODEL),
+            "llm_models": llm.models(),
             "secret_key_set": bool(os.getenv("SECRET_KEY"))}
 
 

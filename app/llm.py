@@ -3,12 +3,15 @@
 One LLM call per item returns *all* themes as JSON (saves on free-tier rate limits).
 Uses the OpenAI-compatible API, so any provider works by changing env vars:
   LLM_BASE_URL  (default: Groq)   LLM_MODEL   LLM_API_KEY
+  LLM_FALLBACK_MODELS  comma-separated models tried in order if the main one fails
+                       (rate limit, outage, model withdrawn, bad output). "" disables.
 If LLM_API_KEY is unset, a stub is used so the app still runs offline.
 """
 
 import json
 import logging
 import os
+from typing import Callable, TypeVar
 
 from .themes import THEMES
 
@@ -16,6 +19,8 @@ log = logging.getLogger("larpiverse.llm")
 
 DEFAULT_BASE_URL = "https://api.groq.com/openai/v1"
 DEFAULT_MODEL = "openai/gpt-oss-120b"
+# On Groq each model has its own separate free-tier quota, so falling back also buys capacity.
+DEFAULT_FALLBACK_MODELS = "openai/gpt-oss-20b"
 
 SYSTEM_PROMPT = """You are the translation engine of LARPiverse, a social network where every \
 user lives in a different themed world. You rewrite user-written text into several themes.
@@ -29,6 +34,8 @@ or terms for that theme, reuse exactly those.
 - Never mention that the text was translated, and never break character.
 - Output ONLY a JSON object, with exactly the requested keys."""
 
+T = TypeVar("T")
+
 
 class TranslationError(Exception):
     pass
@@ -38,6 +45,13 @@ def _theme_block(themes: list[str]) -> str:
     return "\n".join(f'- "{t}": {THEMES[t]["name"]}. {THEMES[t]["style"]}' for t in themes)
 
 
+def models() -> list[str]:
+    """Main model first, then fallbacks (deduplicated, order kept)."""
+    chain = [os.getenv("LLM_MODEL") or DEFAULT_MODEL]
+    chain += [m.strip() for m in os.getenv("LLM_FALLBACK_MODELS", DEFAULT_FALLBACK_MODELS).split(",")]
+    return list(dict.fromkeys(m for m in chain if m))
+
+
 def _client():
     from openai import OpenAI  # imported lazily so tests/stub don't need network
 
@@ -45,7 +59,7 @@ def _client():
         api_key=os.environ["LLM_API_KEY"],
         base_url=os.getenv("LLM_BASE_URL", DEFAULT_BASE_URL),
         timeout=25,
-        max_retries=1,
+        max_retries=0,  # don't sit waiting out a rate limit: move straight to the next model
     )
 
 
@@ -53,9 +67,9 @@ def _llm_enabled() -> bool:
     return bool(os.getenv("LLM_API_KEY"))
 
 
-def _call_json(user_prompt: str) -> dict:
+def _call_json(user_prompt: str, model: str) -> dict:
     resp = _client().chat.completions.create(
-        model=os.getenv("LLM_MODEL", DEFAULT_MODEL),
+        model=model,
         messages=[
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": user_prompt},
@@ -65,9 +79,27 @@ def _call_json(user_prompt: str) -> dict:
     )
     content = resp.choices[0].message.content or ""
     try:
-        return json.loads(content)
+        data = json.loads(content)
     except json.JSONDecodeError as e:
-        raise TranslationError(f"LLM returned invalid JSON: {content[:200]}") from e
+        raise TranslationError(f"invalid JSON: {content[:200]}") from e
+    if not isinstance(data, dict):
+        raise TranslationError("JSON was not an object")
+    return data
+
+
+def _with_fallback(prompt: str, parse: Callable[[dict], T]) -> T:
+    """Try each model in turn; any API error or unusable output moves on to the next."""
+    errors = []
+    for model in models():
+        try:
+            result = parse(_call_json(prompt, model))
+            if errors:
+                log.warning("translated with fallback model %s after: %s", model, "; ".join(errors))
+            return result
+        except Exception as e:  # rate limit, outage, removed model, timeout, bad JSON, missing theme
+            errors.append(f"{model}: {type(e).__name__}: {str(e)[:150]}")
+            log.warning("model %s failed: %s", model, e)
+    raise TranslationError("all models failed: " + " | ".join(errors))
 
 
 def translate_post(title: str, body: str, themes: list[str] | None = None) -> dict[str, dict[str, str]]:
@@ -83,20 +115,17 @@ def translate_post(title: str, body: str, themes: list[str] | None = None) -> di
         'Respond with JSON: {"<theme_key>": {"title": "...", "body": "..."}, ...} '
         f"with keys exactly {themes}. If the body is empty, return an empty string for body."
     )
-    try:
-        data = _call_json(prompt)
-    except TranslationError:
-        raise
-    except Exception as e:  # network / API / rate-limit errors
-        raise TranslationError(str(e)) from e
 
-    out: dict[str, dict[str, str]] = {}
-    for t in themes:
-        item = data.get(t)
-        if not isinstance(item, dict) or not isinstance(item.get("title"), str):
-            raise TranslationError(f"LLM output missing theme {t!r}")
-        out[t] = {"title": item["title"].strip(), "body": str(item.get("body", "")).strip()}
-    return out
+    def parse(data: dict) -> dict[str, dict[str, str]]:
+        out = {}
+        for t in themes:
+            item = data.get(t)
+            if not isinstance(item, dict) or not isinstance(item.get("title"), str) or not item["title"].strip():
+                raise TranslationError(f"output missing theme {t!r}")
+            out[t] = {"title": item["title"].strip(), "body": str(item.get("body") or "").strip()}
+        return out
+
+    return _with_fallback(prompt, parse)
 
 
 def translate_comment(
@@ -133,19 +162,16 @@ def translate_comment(
         'Respond with JSON: {"<theme_key>": "<rewritten comment>", ...} '
         f"with keys exactly {themes}."
     )
-    try:
-        data = _call_json(prompt)
-    except TranslationError:
-        raise
-    except Exception as e:
-        raise TranslationError(str(e)) from e
 
-    out: dict[str, str] = {}
-    for t in themes:
-        val = data.get(t)
-        if isinstance(val, dict):  # tolerate {"body": "..."}
-            val = val.get("body")
-        if not isinstance(val, str):
-            raise TranslationError(f"LLM output missing theme {t!r}")
-        out[t] = val.strip()
-    return out
+    def parse(data: dict) -> dict[str, str]:
+        out = {}
+        for t in themes:
+            val = data.get(t)
+            if isinstance(val, dict):  # tolerate {"body": "..."}
+                val = val.get("body")
+            if not isinstance(val, str) or not val.strip():
+                raise TranslationError(f"output missing theme {t!r}")
+            out[t] = val.strip()
+        return out
+
+    return _with_fallback(prompt, parse)
