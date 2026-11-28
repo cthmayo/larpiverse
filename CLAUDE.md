@@ -15,7 +15,7 @@ Current scope is **basic functionality only**: text posts, login, posting, comme
 ## Stack and decisions
 - Python 3.12, **FastAPI**, Jinja2 server-rendered templates, vanilla JS (`app/static/app.js`) for voting. **No Node** (it isn't installed on the dev machine; the user chose a Python-only stack).
 - **SQLModel** on SQLite locally (`larpiverse.db`). In production, **Postgres** via `DATABASE_URL` (Neon from the Vercel Marketplace). `postgres://` URLs are normalised to `postgresql+psycopg://` in `app/db.py`. Tables are made with `create_all` (no migrations yet; adding a column means deleting the local DB or adding Alembic).
-- **LLM:** Groq free tier, `llama-3.3-70b-versatile`, through the `openai` SDK at an OpenAI-compatible base URL. Switch provider by setting env vars only (Gemini and OpenRouter both work).
+- **LLM:** Groq free tier, `openai/gpt-oss-120b`, through the `openai` SDK at an OpenAI-compatible base URL. Switch provider by setting env vars only (Gemini and OpenRouter both work).
 - **Hosting target: Vercel**, as serverless Python. `api/index.py` re-exports the app and `vercel.json` sends every path to it. Because functions can freeze after the response is sent, **rewriting runs during the request** (no background tasks). Groq takes about 1–3 s. Sessions use signed cookies (Starlette `SessionMiddleware`), so the server keeps no state.
 - Passwords: `bcrypt`.
 

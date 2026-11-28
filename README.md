@@ -27,6 +27,6 @@ Tests: `pytest -q`
 Without `DATABASE_URL`, Vercel falls back to a temporary SQLite file in `/tmp`, and **its data is lost**.
 
 ## Tech
-FastAPI · Jinja2 · SQLModel (SQLite / Postgres) · Groq `llama-3.3-70b-versatile` via the OpenAI-compatible API · Vercel.
+FastAPI · Jinja2 · SQLModel (SQLite / Postgres) · Groq `openai/gpt-oss-120b` via the OpenAI-compatible API · Vercel.
 
 See [CLAUDE.md](CLAUDE.md) for architecture and [EXTENSIONS.md](EXTENSIONS.md) for the roadmap.

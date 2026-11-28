@@ -15,7 +15,7 @@ from .themes import THEMES
 log = logging.getLogger("larpiverse.llm")
 
 DEFAULT_BASE_URL = "https://api.groq.com/openai/v1"
-DEFAULT_MODEL = "llama-3.3-70b-versatile"
+DEFAULT_MODEL = "openai/gpt-oss-120b"
 
 SYSTEM_PROMPT = """You are the translation engine of LARPiverse, a social network where every \
 user lives in a different themed world. You rewrite user-written text into several themes.
