@@ -1,4 +1,4 @@
-/* Base layout + default look. Each world re-skins this via variables in themes.css
+/* Base layout + default look. Each world re-skins this via variables in skins.css
    (scoped by body[data-theme]). Keep structure here, flavour there. */
 :root {
   --bg: #f4f4f6;

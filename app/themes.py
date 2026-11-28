@@ -1,7 +1,7 @@
 """Theme definitions. Add a theme by adding one entry to THEMES.
 
 `style` is fed to the LLM as the style guide for that world.
-`fonts` is the Google Fonts css2 query for that world's look (see app/static/themes.css).
+`fonts` is the Google Fonts css2 query for that world's look (see app/static/skins.css).
 Themed UI words live in app/ui_strings.py.
 """
 
