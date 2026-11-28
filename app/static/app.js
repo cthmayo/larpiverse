@@ -23,6 +23,19 @@ document.addEventListener("click", async (e) => {
   }
 });
 
+// ---- Live character counters (e.g. the bio box): <textarea data-counter="id-of-counter"> ----
+document.querySelectorAll("textarea[data-counter]").forEach((ta) => {
+  const out = document.getElementById(ta.dataset.counter);
+  if (!out) return;
+  const update = () => {
+    const max = parseInt(ta.getAttribute("maxlength"), 10);
+    out.textContent = `${ta.value.length}/${max}`;
+    out.classList.toggle("near-limit", ta.value.length > max * 0.9);
+  };
+  ta.addEventListener("input", update);
+  update();
+});
+
 // ---- Mobile ☰ menu: close when tapping anywhere else ----
 document.addEventListener("click", (e) => {
   document.querySelectorAll("details.menu[open]").forEach((m) => {

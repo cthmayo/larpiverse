@@ -21,3 +21,18 @@
     {% endif %}</p>
   {% endif %}
 {%- endmacro %}
+
+
+{% macro user_link(u) -%}
+<a class="user-link" href="/u/{{ u.username }}">{{ u.username }}</a>
+{%- endmacro %}
+
+{% macro post_row(p, user, ui, ui_text, ui_count) -%}
+  <li class="card post-row">
+    {{ votebox("post", p, user, ui_text) }}
+    <div class="post-main">
+      <a class="post-title" href="/p/{{ p.id }}">{{ p.title }}</a>
+      <div class="meta"><span class="nw">{{ ui('by') }} {{ user_link(p.author) }}</span> · <span class="nw">{{ p.created_at.strftime("%d %b %H:%M") }}</span> · <a href="/p/{{ p.id }}">{{ ui_count(p.comments) }}</a></div>
+    </div>
+  </li>
+{%- endmacro %}

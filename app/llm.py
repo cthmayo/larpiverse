@@ -185,16 +185,41 @@ def translate_comment(
         'Respond with JSON: {"<theme_key>": "<rewritten comment>", ...} '
         f"with keys exactly {themes}."
     )
+    return _with_fallback(prompt, _string_per_theme(themes))
+
+
+def translate_bio(bio: str, themes: list[str] | None = None) -> dict[str, str]:
+    """Return {theme: bio} for a user's short first-person profile biography."""
+    themes = themes or list(THEMES)
+    if not _llm_enabled():
+        return {t: f"[{THEMES[t]['name']}] {bio}" for t in themes}
+
+    prompt = (
+        "Rewrite this user's profile biography into each of these themes:\n"
+        f"{_theme_block(themes)}\n\n"
+        "It is a short first-person 'about me' blurb. Keep it first person, keep every fact "
+        "(what they study or do, where they're from, hobbies, likes) and the tone, and keep it "
+        "about the same length. Transform names, places, subjects, jobs and hobbies into in-world "
+        "equivalents. Do NOT invent extra backstory, titles or achievements.\n\n"
+        f"ORIGINAL BIO:\n{bio}\n\n"
+        'Respond with JSON: {"<theme_key>": "<rewritten bio>", ...} '
+        f"with keys exactly {themes}."
+    )
+    return _with_fallback(prompt, _string_per_theme(themes))
+
+
+def _string_per_theme(themes: list[str]) -> Callable[[dict], dict[str, str]]:
+    """Parser for responses shaped {"<theme>": "<text>", ...}."""
 
     def parse(data: dict) -> dict[str, str]:
         out = {}
         for t in themes:
             val = data.get(t)
             if isinstance(val, dict):  # tolerate {"body": "..."}
-                val = val.get("body")
+                val = val.get("body") or val.get("bio")
             if not isinstance(val, str) or not val.strip():
                 raise TranslationError(f"output missing theme {t!r}")
             out[t] = val.strip()
         return out
 
-    return _with_fallback(prompt, parse)
+    return parse

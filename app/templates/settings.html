@@ -1,8 +1,20 @@
 {% extends "base.html" %}
 {% block title %}Settings · LARPiverse{% endblock %}
 {% block content %}
-<section class="card narrow">
+<section class="card narrow" id="bio">
   <h1>{{ ui('settings') }}: {{ user.username }}</h1>
+  <form method="post" action="/settings/bio" class="stack translating-form" data-translating="{{ ui_text('translating') }}">
+    <label>{{ ui('bio_label') }}
+      <textarea name="bio" rows="4" maxlength="{{ max_bio }}" data-counter="bio-count">{{ bio or '' }}</textarea>
+    </label>
+    <div class="meta bio-meta"><span>{{ ui('bio_hint') }}</span> <span class="nw" id="bio-count"></span></div>
+    {% if bio_error %}<p class="error">{{ bio_error }}</p>{% endif %}
+    <button class="btn">{{ ui('save_bio') }}</button>
+  </form>
+  <p><a href="/u/{{ user.username }}">{{ ui('your_profile') }} →</a></p>
+</section>
+
+<section class="card narrow">
   <form method="post" action="/settings" class="stack">
     {% set selected = user.theme %}
     {% include "_theme_picker.html" %}

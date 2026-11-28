@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import votebox, status_note %}
+{% from "_macros.html" import votebox, status_note, user_link %}
 {% block title %}{{ post.title }} · LARPiverse{% endblock %}
 
 {% macro comment_tree(c, user, post_id) -%}
@@ -7,7 +7,7 @@
   <div class="comment-row">
     {{ votebox("comment", c, user, ui_text) }}
     <div class="comment-main">
-      <div class="meta"><span class="nw">{{ c.author.username }}</span> · <span class="nw">{{ c.created_at.strftime("%d %b %H:%M") }}</span></div>
+      <div class="meta"><span class="nw">{{ user_link(c.author) }}</span> · <span class="nw">{{ c.created_at.strftime("%d %b %H:%M") }}</span></div>
       <div class="text">{{ c.body }}</div>
       {{ status_note(c, user, "/c/" ~ c.id ~ "/retry", ui) }}
       {% if user and user.id == c.author.id and c.translated %}
@@ -37,7 +37,7 @@
     {{ votebox("post", post, user, ui_text) }}
     <div class="post-main">
       <h1>{{ post.title }}</h1>
-      <div class="meta"><span class="nw">{{ ui('by') }} {{ post.author.username }}</span> · <span class="nw">{{ post.created_at.strftime("%d %b %Y %H:%M") }}</span></div>
+      <div class="meta"><span class="nw">{{ ui('by') }} {{ user_link(post.author) }}</span> · <span class="nw">{{ post.created_at.strftime("%d %b %Y %H:%M") }}</span></div>
       {% if post.body %}<div class="text post-body">{{ post.body }}</div>{% endif %}
       {{ status_note(post, user, "/p/" ~ post.id ~ "/retry", ui) }}
       {% if user and user.id == post.author.id and post.translated %}

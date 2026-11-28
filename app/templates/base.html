@@ -17,12 +17,13 @@
     <nav>
       {% if user %}
         <a href="/submit" class="btn">{{ ui('new_post') }}</a>
-        <a href="/settings" class="nav-user desktop-only" aria-label="{{ ui_text('settings') }}">{{ user.username }}</a>
+        <a href="/u/{{ user.username }}" class="nav-user desktop-only" aria-label="{{ ui_text('your_profile') }}">{{ user.username }}</a>
         <form method="post" action="/logout" class="inline desktop-only"><button class="link">{{ ui('log_out') }}</button></form>
         <details class="menu mobile-only">
           <summary aria-label="Menu">☰</summary>
           <div class="menu-panel">
-            <a href="/settings">{{ ui('settings') }} <span class="menu-user">({{ user.username }})</span></a>
+            <a href="/u/{{ user.username }}">{{ ui('your_profile') }} <span class="menu-user">({{ user.username }})</span></a>
+            <a href="/settings">{{ ui('settings') }}</a>
             <form method="post" action="/logout"><button class="link">{{ ui('log_out') }}</button></form>
           </div>
         </details>

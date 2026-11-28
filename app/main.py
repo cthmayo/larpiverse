@@ -12,6 +12,8 @@ load_dotenv()
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request  # noqa: E402
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse  # noqa: E402
+from fastapi.exception_handlers import http_exception_handler  # noqa: E402
+from starlette.exceptions import HTTPException as StarletteHTTPException  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 from fastapi.templating import Jinja2Templates  # noqa: E402
 from sqlalchemy import func  # noqa: E402
@@ -27,7 +29,10 @@ from .db import (  # noqa: E402
     Post,
     PostTranslation,
     User,
+    Profile,
+    ProfileTranslation,
     Vote,
+    engine,
     get_session,
     init_db,
 )
@@ -51,7 +56,7 @@ templates = Jinja2Templates(directory=BASE_DIR / "templates")
 # Cache-buster for CSS/JS links: changes on every Vercel deploy, so phones don't keep stale styles.
 ASSET_VERSION = (os.getenv("VERCEL_GIT_COMMIT_SHA") or "dev")[:8]
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_]{3,32}$")
-MAX_TITLE, MAX_BODY, MAX_COMMENT = 300, 5000, 2000
+MAX_TITLE, MAX_BODY, MAX_COMMENT, MAX_BIO = 300, 5000, 2000, 300
 
 init_db()
 
@@ -278,7 +283,10 @@ def logout(request: Request):
 def settings_form(request: Request, session: Session = Depends(get_session)):
     if auth.current_user(request, session) is None:
         return redirect("/login")
-    return render(request, "settings.html", session, all_fonts=True)
+    user = auth.current_user(request, session)
+    profile = session.get(Profile, user.id)
+    return render(request, "settings.html", session, all_fonts=True, bio=profile.bio if profile else "",
+                  max_bio=MAX_BIO)
 
 
 @app.post("/settings")
@@ -293,14 +301,108 @@ def settings(request: Request, theme: str = Form(...), session: Session = Depend
     return redirect("/")
 
 
+# ---------------------------------------------------------------- profiles
+
+def run_bio_translation(session: Session, profile: Profile) -> None:
+    """Fill in any missing themed versions of a bio (synchronous: see run_post_translation)."""
+    existing = set(session.exec(
+        select(ProfileTranslation.theme).where(ProfileTranslation.user_id == profile.user_id)).all())
+    todo = missing_themes(existing)
+    try:
+        if todo:
+            for theme, bio in llm.translate_bio(profile.bio, todo).items():
+                session.add(ProfileTranslation(user_id=profile.user_id, theme=theme, bio=bio))
+        profile.status = "done"
+    except llm.TranslationError as e:
+        log.warning("bio for user %s translation failed: %s", profile.user_id, e)
+        profile.status = "failed"
+    session.add(profile)
+    session.commit()
+
+
+def clear_bio_translations(session: Session, user_id: int) -> None:
+    for row in session.exec(select(ProfileTranslation).where(ProfileTranslation.user_id == user_id)):
+        session.delete(row)
+
+
+@app.post("/settings/bio")
+def save_bio(request: Request, bio: str = Form(""), session: Session = Depends(get_session)):
+    user = auth.current_user(request, session)
+    if user is None:
+        return redirect("/login")
+    bio = bio.strip().replace("\r\n", "\n")
+    if len(bio) > MAX_BIO:
+        return render(request, "settings.html", session, status_code=400, all_fonts=True, bio=bio,
+                      max_bio=MAX_BIO, bio_error=f"Max {MAX_BIO} characters.")
+    profile = session.get(Profile, user.id)
+    # Any edit re-translates every world from scratch, so no stale themed bios survive.
+    clear_bio_translations(session, user.id)
+    if not bio:
+        if profile:
+            session.delete(profile)
+        session.commit()
+        return redirect(f"/u/{user.username}")
+    profile = profile or Profile(user_id=user.id)
+    profile.bio, profile.status, profile.updated_at = bio, "pending", datetime.now(timezone.utc)
+    session.add(profile)
+    session.commit()
+    run_bio_translation(session, profile)
+    return redirect(f"/u/{user.username}")
+
+
+def find_user(session: Session, username: str) -> User:
+    owner = session.exec(select(User).where(func.lower(User.username) == username.lower())).first()
+    if owner is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    return owner
+
+
+@app.get("/u/{username}", response_class=HTMLResponse)
+def view_profile(username: str, request: Request, session: Session = Depends(get_session)):
+    viewer = auth.current_user(request, session)
+    theme = viewer.theme if viewer else DEFAULT_THEME
+    owner = find_user(session, username)
+    profile = session.get(Profile, owner.id)
+    bio = None
+    if profile and profile.bio:
+        tr = session.exec(select(ProfileTranslation).where(
+            ProfileTranslation.user_id == owner.id, ProfileTranslation.theme == theme)).first()
+        bio = {"text": tr.bio if tr else profile.bio, "translated": tr is not None, "original": profile.bio,
+               "status": profile.status, "author": owner}
+
+    post_ids = select(Post.id).where(Post.author_id == owner.id)
+    comment_ids = select(Comment.id).where(Comment.author_id == owner.id)
+    stats = {
+        "posts": session.exec(select(func.count(Post.id)).where(Post.author_id == owner.id)).one(),
+        "comments": session.exec(select(func.count(Comment.id)).where(Comment.author_id == owner.id)).one(),
+        "rep": int(session.exec(select(func.coalesce(func.sum(Vote.value), 0)).where(
+            ((Vote.target_type == "post") & Vote.target_id.in_(post_ids))
+            | ((Vote.target_type == "comment") & Vote.target_id.in_(comment_ids)))).one()),
+    }
+    recent = session.exec(select(Post).where(Post.author_id == owner.id).order_by(Post.created_at.desc()).limit(10)).all()
+    return render(request, "profile.html", session, owner=owner, bio=bio, stats=stats,
+                  posts=build_post_views(session, viewer, theme, recent),
+                  is_owner=viewer is not None and viewer.id == owner.id)
+
+
+@app.post("/u/{username}/retry")
+def retry_bio(username: str, request: Request, session: Session = Depends(get_session)):
+    user = require_user(request, session)
+    owner = find_user(session, username)
+    profile = session.get(Profile, owner.id)
+    if owner.id != user.id or profile is None:
+        raise HTTPException(status_code=403)
+    run_bio_translation(session, profile)
+    return redirect(f"/u/{owner.username}")
+
+
 # ---------------------------------------------------------------- posts
 
-@app.get("/", response_class=HTMLResponse)
-def index(request: Request, sort: str = "hot", session: Session = Depends(get_session)):
-    user = auth.current_user(request, session)
-    theme = user.theme if user else DEFAULT_THEME
-    posts = session.exec(select(Post).order_by(Post.created_at.desc()).limit(200)).all()
+def build_post_views(session: Session, user: User | None, theme: str, posts: list[Post]) -> list[dict]:
+    """Feed rows (themed title, author, score, my vote, comment count) for a list of posts."""
     ids = [p.id for p in posts]
+    if not ids:
+        return []
     scores = score_map(session, "post", ids)
     mine = my_votes(session, user, "post", ids)
     trs = {
@@ -308,17 +410,25 @@ def index(request: Request, sort: str = "hot", session: Session = Depends(get_se
         for r in session.exec(
             select(PostTranslation).where(PostTranslation.post_id.in_(ids), PostTranslation.theme == theme)
         )
-    } if ids else {}
-    authors = {u.id: u for u in session.exec(select(User).where(User.id.in_({p.author_id for p in posts})))} if posts else {}
+    }
+    authors = {u.id: u for u in session.exec(select(User).where(User.id.in_({p.author_id for p in posts})))}
     comment_counts = dict(
         session.exec(
             select(Comment.post_id, func.count(Comment.id)).where(Comment.post_id.in_(ids)).group_by(Comment.post_id)
         ).all()
-    ) if ids else {}
-
+    )
     views = [post_view(p, trs.get(p.id), authors[p.author_id], scores.get(p.id, 0), mine.get(p.id, 0)) for p in posts]
     for v in views:
         v["comments"] = comment_counts.get(v["id"], 0)
+    return views
+
+
+@app.get("/", response_class=HTMLResponse)
+def index(request: Request, sort: str = "hot", session: Session = Depends(get_session)):
+    user = auth.current_user(request, session)
+    theme = user.theme if user else DEFAULT_THEME
+    posts = session.exec(select(Post).order_by(Post.created_at.desc()).limit(200)).all()
+    views = build_post_views(session, user, theme, posts)
     if sort == "top":
         views.sort(key=lambda v: v["score"], reverse=True)
     elif sort == "hot":
@@ -486,3 +596,14 @@ async def vote(request: Request, session: Session = Depends(get_session)):
         my_vote = value
     session.commit()
     return {"score": score_map(session, target_type, [target_id]).get(target_id, 0), "my_vote": my_vote}
+
+
+# ---------------------------------------------------------------- errors
+
+@app.exception_handler(StarletteHTTPException)
+async def themed_404(request: Request, exc: StarletteHTTPException):
+    """Browsers get a themed 'lost' page for 404s; API/JSON callers keep the default response."""
+    if exc.status_code == 404 and "text/html" in request.headers.get("accept", ""):
+        with Session(engine) as session:
+            return render(request, "404.html", session, status_code=404)
+    return await http_exception_handler(request, exc)

@@ -76,6 +76,23 @@ class CommentTranslation(SQLModel, table=True):
     body: str
 
 
+class Profile(SQLModel, table=True):
+    """Per-user profile. A separate table (not columns on User) so it deploys via create_all
+    without a migration: production Postgres already has the user table."""
+    user_id: int = Field(foreign_key="user.id", primary_key=True)
+    bio: str = Field(default="", max_length=300)
+    status: str = "done"  # pending | done | failed
+    updated_at: datetime = Field(default_factory=_utcnow)
+
+
+class ProfileTranslation(SQLModel, table=True):
+    __table_args__ = (UniqueConstraint("user_id", "theme"),)
+    id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True)
+    theme: str
+    bio: str
+
+
 class Vote(SQLModel, table=True):
     __table_args__ = (UniqueConstraint("user_id", "target_type", "target_id"),)
     id: Optional[int] = Field(default=None, primary_key=True)

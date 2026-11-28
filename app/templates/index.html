@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import votebox %}
+{% from "_macros.html" import post_row %}
 {% block content %}
 <div class="sortbar">
   {% for s in ["hot", "new", "top"] %}
@@ -13,13 +13,7 @@
 
 <ul class="feed">
 {% for p in posts %}
-  <li class="card post-row">
-    {{ votebox("post", p, user, ui_text) }}
-    <div class="post-main">
-      <a class="post-title" href="/p/{{ p.id }}">{{ p.title }}</a>
-      <div class="meta"><span class="nw">{{ ui('by') }} {{ p.author.username }}</span> · <span class="nw">{{ p.created_at.strftime("%d %b %H:%M") }}</span> · <a href="/p/{{ p.id }}">{{ ui_count(p.comments) }}</a></div>
-    </div>
-  </li>
+  {{ post_row(p, user, ui, ui_text, ui_count) }}
 {% endfor %}
 </ul>
 {% endblock %}

@@ -212,3 +212,91 @@ def test_live_llm(monkeypatch):
     assert set(com) == set(THEMES)
     for t in THEMES:
         print(f"\n[{t}] {out[t]['title']}\n   -> {com[t]}")
+
+
+# ---------------------------------------------------------------- profiles
+
+def _bio_rows(username):
+    from sqlmodel import Session, select
+    from app.db import ProfileTranslation, User, engine
+    with Session(engine) as s:
+        uid = s.exec(select(User.id).where(User.username == username)).one()
+        return {r.theme: r.bio for r in s.exec(select(ProfileTranslation).where(ProfileTranslation.user_id == uid))}
+
+
+def test_bio_is_translated_for_every_world_and_shown_themed():
+    owner = make_client("bio_owner", "pirate")
+    r = owner.post("/settings/bio", data={"bio": "Second-year CompSci at Trinity. I like rowing."}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/u/bio_owner"
+    rows = _bio_rows("bio_owner")
+    assert set(rows) == set(THEMES) and rows["caveman"].startswith("[Caveman]")
+
+    viewer = make_client("bio_viewer", "victorian")
+    page = viewer.get("/u/bio_owner").text
+    assert "[Victorian] Second-year CompSci" in page
+    assert 'class="original"' not in page              # only the owner can reveal the original
+    own = owner.get("/u/bio_owner").text
+    assert "[Pirate] Second-year CompSci" in own and 'class="original"' in own
+    assert 'href="/settings#bio"' in own and 'href="/settings#bio"' not in page  # edit link: owner only
+
+
+def test_editing_bio_retranslates_and_empty_clears():
+    c = make_client("bio_editor", "fantasy")
+    c.post("/settings/bio", data={"bio": "First version"})
+    c.post("/settings/bio", data={"bio": "Second version"})
+    rows = _bio_rows("bio_editor")
+    assert len(rows) == len(THEMES) and all("Second version" in v for v in rows.values())  # no stale rows
+    assert "Second version" in c.get("/settings").text  # settings form is prefilled with the original
+    c.post("/settings/bio", data={"bio": "   "})
+    assert _bio_rows("bio_editor") == {}
+    from app.ui_strings import UI
+    assert UI["fantasy"]["no_bio"] in c.get("/u/bio_editor").text
+
+
+def test_bio_length_limit():
+    c = make_client("bio_long", "scifi")
+    r = c.post("/settings/bio", data={"bio": "x" * 301})
+    assert r.status_code == 400 and _bio_rows("bio_long") == {}
+
+
+def test_bio_translation_failure_then_retry(monkeypatch):
+    def boom(*a, **k):
+        raise llm.TranslationError("down")
+
+    c = make_client("bio_fail", "caveman")
+    monkeypatch.setattr(llm, "translate_bio", boom)
+    c.post("/settings/bio", data={"bio": "Hello there"})
+    page = c.get("/u/bio_fail").text
+    assert "Hello there" in page and 'action="/u/bio_fail/retry"' in page
+    assert make_client("bio_fail_other", "caveman").post("/u/bio_fail/retry").status_code == 403  # owner only
+    monkeypatch.undo()
+    c.post("/u/bio_fail/retry")
+    assert "[Caveman] Hello there" in c.get("/u/bio_fail").text
+
+
+def test_profile_stats_links_and_404():
+    a = make_client("stats_author", "pirate")
+    b = make_client("stats_voter", "pirate")
+    pid = int(a.post("/submit", data={"title": "Stats post"}, follow_redirects=False).headers["location"].split("/")[-1])
+    a.post(f"/p/{pid}/comment", data={"body": "own comment"})
+    b.post("/vote", json={"type": "post", "id": pid, "value": 1})
+    a.post("/vote", json={"type": "post", "id": pid, "value": 1})
+    b.post("/vote", json={"type": "comment", "id": _comment_id("own comment"), "value": -1})
+    page = b.get("/u/STATS_AUTHOR").text  # case-insensitive lookup
+    import re
+    stats = re.findall(r"<strong>(-?\d+)</strong>", page)
+    assert stats == ["1", "1", "1"]  # 1 post, 1 comment, rep = +2 on post -1 on comment
+    assert "[Pirate] Stats post" in page
+    assert 'href="/u/stats_author"' in b.get("/").text and 'href="/u/stats_author"' in b.get(f"/p/{pid}").text
+    assert b.get("/u/nobody_here").status_code == 404
+    lost = b.get("/u/nobody_here", headers={"accept": "text/html"})
+    from app.ui_strings import UI
+    assert lost.status_code == 404 and UI["pirate"]["not_found"] in lost.text
+    assert b.get("/u/nobody_here").headers["content-type"].startswith("application/json")  # non-browser: JSON
+
+
+def _comment_id(body):
+    from sqlmodel import Session, select
+    from app.db import Comment, engine
+    with Session(engine) as s:
+        return s.exec(select(Comment.id).where(Comment.original_body == body)).one()

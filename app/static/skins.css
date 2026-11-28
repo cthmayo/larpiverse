@@ -355,6 +355,29 @@ body[data-theme="caveman"] .comments { border-left: 4px solid rgba(60, 50, 40, .
 body[data-theme="caveman"] a:not(.btn) { color: #8a3305; }
 body[data-theme="caveman"] .topbar a:not(.btn) { color: var(--topbar-link); }
 
+/* ---- profile touches per world ---- */
+body[data-theme="scifi"] .profile-kicker { color: var(--accent); font-size: 1.1rem; }
+body[data-theme="scifi"] .profile-kicker::before { content: "// "; }
+body[data-theme="scifi"] .card h1.profile-name { text-transform: none; }
+body[data-theme="scifi"] .profile-bio { border-top-style: dashed; border-bottom-style: dashed; }
+body[data-theme="scifi"] .text { hyphens: manual; }
+body[data-theme="scifi"] .section-heading { font-size: 1.6rem; text-transform: uppercase; }
+body[data-theme="pirate"] .profile-kicker { font-family: "Pirata One", cursive; font-size: 1.1rem; letter-spacing: 1px; text-transform: none; color: var(--accent); }
+body[data-theme="pirate"] .profile-bio { border-top: 2px dashed var(--accent); border-bottom: 2px dashed var(--accent); }
+body[data-theme="pirate"] .section-heading { font-size: 1.5rem; }
+body[data-theme="victorian"] .profile { text-align: center; }
+body[data-theme="victorian"] .profile-stats { justify-content: center; }
+body[data-theme="victorian"] .card h1.profile-name { font-size: 2.2rem; }
+body[data-theme="victorian"] .card h1.profile-name::after { content: "— ❦ —"; display: block; font-size: 1rem; color: var(--border); }
+body[data-theme="victorian"] .profile-bio .text { font-style: italic; }
+body[data-theme="fantasy"] .profile { text-align: center; }
+body[data-theme="fantasy"] .profile-stats { justify-content: center; }
+body[data-theme="fantasy"] .card h1.profile-name::after { content: "✦ ❖ ✦"; display: block; font-size: .8rem; color: var(--border); letter-spacing: 6px; margin-top: 4px; }
+body[data-theme="fantasy"] .profile-kicker { color: var(--accent); }
+body[data-theme="caveman"] .profile-kicker { font-family: "Rubik Dirt", sans-serif; font-size: 1.1rem; letter-spacing: 1px; color: var(--accent); }
+body[data-theme="caveman"] .profile-bio { border-width: 3px; border-color: rgba(60, 50, 40, .45); }
+body[data-theme="caveman"] .section-heading { font-family: "Rubik Dirt", sans-serif; font-weight: 400; font-size: 1.5rem; color: #e9dcc6; }
+
 /* ============================== 📱 PHONES ==============================
    Same specificity as the theme rules above, so these (later) win on small screens. */
 @media (max-width: 560px) {

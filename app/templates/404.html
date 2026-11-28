@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Not found · LARPiverse{% endblock %}
+{% block content %}
+<section class="card narrow lost">
+  <h1>{{ ui('not_found') }}</h1>
+  <p>{{ ui('not_found_hint') }}</p>
+  <a class="btn" href="/">{{ ui('back_home') }}</a>
+</section>
+{% endblock %}

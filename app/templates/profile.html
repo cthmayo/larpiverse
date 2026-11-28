@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_note, post_row %}
+{% block title %}{{ owner.username }} · LARPiverse{% endblock %}
+{% block content %}
+<section class="card profile">
+  <div class="profile-kicker">{{ ui('profile') }}</div>
+  <h1 class="profile-name">{{ owner.username }}</h1>
+  <div class="profile-facts meta">
+    <span class="nw">{{ ui('hails_from') }} {{ themes[owner.theme].emoji }} {{ themes[owner.theme].name }}</span>
+    · <span class="nw">{{ ui('joined') }} {{ owner.created_at.strftime("%d %b %Y") }}</span>
+  </div>
+
+  <div class="profile-bio">
+    {% if bio %}
+      <div class="text">{{ bio.text }}</div>
+      {{ status_note(bio, user, "/u/" ~ owner.username ~ "/retry", ui) }}
+      {% if is_owner and bio.translated %}
+        <details class="original"><summary>{{ ui('show_original') }}</summary><div class="text">{{ bio.original }}</div></details>
+      {% endif %}
+    {% else %}
+      <p class="empty">{{ ui('no_bio') }}</p>
+    {% endif %}
+  </div>
+
+  <ul class="profile-stats">
+    <li><strong>{{ stats.posts }}</strong> {{ ui('stat_posts') }}</li>
+    <li><strong>{{ stats.comments }}</strong> {{ ui('stat_comments') }}</li>
+    <li><strong>{{ stats.rep }}</strong> {{ ui('stat_rep') }}</li>
+  </ul>
+
+  {% if is_owner %}
+    <a class="btn" href="/settings#bio">{{ ui('edit_profile') }}</a>
+  {% endif %}
+</section>
+
+<h2 class="section-heading">{{ ui('posts_heading') }}</h2>
+{% if posts %}
+  <ul class="feed">
+  {% for p in posts %}
+    {{ post_row(p, user, ui, ui_text, ui_count) }}
+  {% endfor %}
+  </ul>
+{% else %}
+  <p class="empty card">{{ ui('no_user_posts') }}</p>
+{% endif %}
+{% endblock %}
