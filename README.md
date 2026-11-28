@@ -19,7 +19,7 @@ Open http://127.0.0.1:8000. With no API key, a stub translator just tags the tex
 Tests: `pytest -q`
 
 ## Deploy to Vercel
-1. Push to GitHub. In Vercel, choose **Add New → Project** and import the repo. No build settings are needed (`vercel.json` routes everything to `api/index.py`).
+1. Push to GitHub. In Vercel, choose **Add New → Project** and import the repo. No build settings are needed (Vercel auto-detects the FastAPI app in `app/main.py`).
 2. **Storage → Marketplace → Neon (Postgres)**. Connect it to the project; this sets `DATABASE_URL`.
 3. Under **Settings → Environment Variables**, add `LLM_API_KEY`, `SECRET_KEY` (a long random string), and optionally `LLM_MODEL` / `LLM_BASE_URL`.
 4. Redeploy.
