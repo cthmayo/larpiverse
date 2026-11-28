@@ -475,18 +475,28 @@ def save_wallet(request: Request, address: str = Form(""), session: Session = De
 
 
 @app.post("/coins/bridge")
-def bridge_coins(request: Request, session: Session = Depends(get_session)):
-    """Mint the player's whole in-app balance as $LARPIV on the Base Sepolia TESTNET."""
+def bridge_coins(request: Request, amount: str = Form(""), session: Session = Depends(get_session)):
+    """Mint some (the `amount` field) or all (blank) of the player's in-app coins as $LARPIV on the
+    Base Sepolia TESTNET."""
     user = auth.current_user(request, session)
     if user is None:
         return redirect("/login")
     back = f"/u/{user.username}/stats"
     wallet = session.get(Wallet, user.id)
-    amount = coins.balance(session, user.id)
+    balance = coins.balance(session, user.id)
     if not chain.configured() or wallet is None:
         return redirect(back + "?bridge=off")
+    if amount.strip():
+        try:
+            amount = int(amount.strip())
+        except ValueError:
+            return redirect(back + "?bridge=low")
+    else:
+        amount = balance
     if amount < coins.BRIDGE_MIN:
         return redirect(back + "?bridge=low")
+    if amount > balance:
+        return redirect(back + "?bridge=too_much")
     now = datetime.now(timezone.utc)
     last = wallet.last_bridge_at
     if last is not None and (last if last.tzinfo else last.replace(tzinfo=timezone.utc)) > now - coins.BRIDGE_COOLDOWN:

@@ -27,12 +27,20 @@
         {%- if treasury.bridge_msg == 'done' %}{{ ui('bridge_done') }}{% if treasury.tx %} <a href="https://sepolia.basescan.org/tx/{{ treasury.tx }}" target="_blank" rel="noopener noreferrer">↗</a>{% endif %}
         {%- elif treasury.bridge_msg == 'wait' %}{{ ui('bridge_wait') }}
         {%- elif treasury.bridge_msg == 'low' %}{{ ui_text('bridge_low').replace('{min}', treasury.bridge_min|string) }}
+        {%- elif treasury.bridge_msg == 'too_much' %}{{ ui('bridge_too_much') }}
         {%- elif treasury.bridge_msg == 'off' %}{{ ui('bridge_off') }}
         {%- else %}{{ ui('bridge_error') }}{% endif %}
       </p>
     {% endif %}
     {% if treasury.token_on and treasury.wallet %}
       <form method="post" action="/coins/bridge" class="bridge-form">
+        {% if treasury.balance >= treasury.bridge_min %}
+        <label class="bridge-amount">
+          <input type="number" name="amount" min="{{ treasury.bridge_min }}" max="{{ treasury.balance }}" step="1"
+                 value="{{ treasury.balance }}" required inputmode="numeric" aria-label="{{ ui_text('bridge_amount') }}">
+          <span>{{ themes[theme].coin_name }}</span>
+        </label>
+        {% endif %}
         <button class="btn" {% if treasury.balance < treasury.bridge_min %}disabled{% endif %}>⛓ {{ ui_text('bridge_button').replace('{coin}', themes[theme].coin_name) }}</button>
         <span class="meta">{{ ui('bridge_note') }}</span>
       </form>

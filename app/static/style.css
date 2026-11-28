@@ -506,3 +506,6 @@ body.reels-page .container { flex: 1; min-height: 0; width: 100%; display: flex;
 .ill-no-echo.show { animation: ill-echo 1.8s forwards; }
 @keyframes ill-echo { 0% { opacity: 0; transform: translateY(4px); } 12%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .ill-form.shake { animation: none; } .ill-no-echo.show { animation: none; opacity: 1; } }
+
+.bridge-amount { display: inline-flex; align-items: center; gap: 6px; }
+.bridge-amount input { width: 6.5em; padding: 8px; font-size: 1rem; }

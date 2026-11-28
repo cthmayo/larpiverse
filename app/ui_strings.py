@@ -145,6 +145,8 @@ UI_EN: dict[str, str] = {
     "bridge_error": "Couldn't reach the testnet. Try again later.",
     "bridge_wait": 'Slow down: one transfer every 10 minutes.',
     "bridge_low": 'You need at least {min} to send.',
+    "bridge_amount": 'Amount to send',
+    "bridge_too_much": "You don't have that many.",
     "bridge_off": 'Link a wallet first (Settings).',
 }
 
@@ -1060,3 +1062,14 @@ for _t, _d in _ILLION_THEMED.items():
 _NO_ECHO = {'scifi': 'NO ECHO', 'pirate': 'No echo from the deep', 'victorian': "No echo, I'm afraid", 'fantasy': 'No echo answers thee', 'caveman': 'NO ECHO', 'romcom': 'No echo, darling 💔'}
 for _t, _v in _NO_ECHO.items():
     UI[_t]["illion_no_echo"] = _v
+
+_BRIDGE_AMT = {
+    "scifi": ('TRANSFER AMOUNT', 'INSUFFICIENT CREDITS.'),
+    "pirate": ('How many to ship', "Ye don't have that many, ye scallywag!"),
+    "victorian": ('Sum to remit', 'I fear your purse holds rather fewer than that.'),
+    "fantasy": ('How many to send', 'Thy coffers hold not so many.'),
+    "caveman": ('HOW MANY', 'NOT HAVE THAT MANY ROCK.'),
+    "romcom": ('How many to blow', "You don't have that many kisses, darling 😘"),
+}
+for _t, (_a, _m) in _BRIDGE_AMT.items():
+    UI[_t]["bridge_amount"], UI[_t]["bridge_too_much"] = _a, _m

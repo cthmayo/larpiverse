@@ -1131,6 +1131,27 @@ def test_wallet_linking_validation():
     assert "sepolia.basescan.org/address" not in c.get("/u/coin_wallet/stats").text
 
 
+def test_bridge_partial_amount(monkeypatch):
+    from sqlmodel import Session
+    from app import chain, coins
+    from app.db import CoinTx, engine
+    minted = []
+    monkeypatch.setattr(chain, "configured", lambda: True)
+    monkeypatch.setattr(chain, "mint", lambda to, amt: minted.append(amt) or "0xpart")
+    c = make_client("coin_partial", "pirate")
+    c.post("/settings/wallet", data={"address": "0x" + "ab" * 20})
+    with Session(engine) as s:
+        s.add(CoinTx(user_id=_uid("coin_partial"), amount=50, reason="word_win", ref="test:partial")); s.commit()
+    assert "too_much" in c.post("/coins/bridge", data={"amount": "51"}, follow_redirects=False).headers["location"]
+    assert "bridge=low" in c.post("/coins/bridge", data={"amount": "5"}, follow_redirects=False).headers["location"]
+    assert "bridge=low" in c.post("/coins/bridge", data={"amount": "abc"}, follow_redirects=False).headers["location"]
+    assert "bridge=done" in c.post("/coins/bridge", data={"amount": "20"}, follow_redirects=False).headers["location"]
+    with Session(engine) as s:
+        assert minted == [20] and coins.balance(s, _uid("coin_partial")) == 30
+    page = c.get("/u/coin_partial/stats").text
+    assert 'name="amount"' in page and 'max="30"' in page
+
+
 def test_bridge_mints_debits_and_respects_limits(monkeypatch):
     from sqlmodel import Session
     from app import chain, coins
