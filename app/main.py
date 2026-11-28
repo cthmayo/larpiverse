@@ -60,7 +60,14 @@ ASSET_VERSION = (os.getenv("VERCEL_GIT_COMMIT_SHA") or "dev")[:8]
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_]{3,32}$")
 MAX_TITLE, MAX_BODY, MAX_COMMENT, MAX_BIO = 300, 5000, 2000, 300
 
-init_db()
+# Create tables. If this fails (e.g. the database is unreachable), keep the app up so /healthz can
+# report the reason instead of every request dying with FUNCTION_INVOCATION_FAILED.
+STARTUP_ERROR: str | None = None
+try:
+    init_db()
+except Exception as e:  # noqa: BLE001
+    STARTUP_ERROR = f"{type(e).__name__}: {str(e).splitlines()[0][:300]}"
+    log.exception("database initialisation failed")
 
 
 # ---------------------------------------------------------------- helpers
@@ -100,7 +107,8 @@ def healthz():
     """Deployment sanity check (no secrets): which DB and whether an LLM key is configured."""
     return {"db": DB_KIND, "db_ephemeral": DB_IS_EPHEMERAL, "llm_configured": bool(os.getenv("LLM_API_KEY")),
             "llm_models": llm.models(),
-            "secret_key_set": bool(os.getenv("SECRET_KEY")), "reels_configured": reels.configured()}
+            "secret_key_set": bool(os.getenv("SECRET_KEY")), "reels_configured": reels.configured(),
+            "startup_error": STARTUP_ERROR}
 
 
 def redirect(url: str) -> RedirectResponse:
