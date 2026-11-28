@@ -868,7 +868,8 @@ def test_every_third_party_import_is_in_requirements():
     module_to_req = {"fastapi": "fastapi", "starlette": "fastapi", "uvicorn": "uvicorn", "jinja2": "jinja2",
                      "markupsafe": "jinja2", "multipart": "python-multipart", "itsdangerous": "itsdangerous",
                      "sqlmodel": "sqlmodel", "sqlalchemy": "sqlmodel", "psycopg": "psycopg", "bcrypt": "bcrypt",
-                     "openai": "openai", "httpx": "httpx", "dotenv": "python-dotenv", "pydantic": "fastapi"}
+                     "openai": "openai", "httpx": "httpx", "dotenv": "python-dotenv", "pydantic": "fastapi",
+                     "web3": "web3", "eth_account": "web3"}
     stdlib = set(sys.stdlib_module_names)
     missing = set()
     for py in (root / "app").glob("*.py"):
@@ -1051,3 +1052,140 @@ def test_stats_tab_renders_for_anyone_with_tabs():
     assert 'href="/u/stats_owner/stats"' in viewer.get("/u/stats_owner").text
     assert viewer.get("/u/nobody_at_all/stats").status_code == 404
     assert TestClient(app).get("/u/stats_owner/stats").status_code == 200        # public, like profiles
+
+
+# ---------------------------------------------------------------- $LARPIV coins
+
+def _uid(username):
+    from sqlmodel import Session, select
+    from app.db import User, engine
+    with Session(engine) as s:
+        return s.exec(select(User.id).where(User.username == username)).one()
+
+
+def test_coins_paid_for_wins_by_guess_count_and_only_once():
+    from sqlmodel import Session
+    from app import coins
+    from app.db import engine
+    c = make_client("coin_winner", "pirate")
+    r = _play_round(c, "coin_winner", "parrot", ["parrot"])
+    assert r["coins_earned"] == 35 and r["balance"] == 35                 # 1-guess win
+    r = _play_round(c, "coin_winner", "anchor", ["carrot", "anchor"])
+    assert r["coins_earned"] == 30 and r["balance"] == 65                 # 2-guess win
+    r = _play_round(c, "coin_winner", "cannon", ["carrot", "parrot", "barrel", "bottle", "button", "basket"])
+    assert r["status"] == "lost" and r.get("coins_earned") == 0           # losses pay nothing
+    assert 'data-coin-balance>65<' in c.get("/").text                     # top-bar chip
+    from sqlmodel import select
+    from app.db import WordGame
+    with Session(engine) as s:
+        g = s.exec(select(WordGame).where(WordGame.user_id == _uid("coin_winner"), WordGame.status == "won")).first()
+        assert coins.award_word_win(s, g) == (0, False)                   # idempotent: never paid twice
+        assert coins.balance(s, _uid("coin_winner")) == 65
+
+
+def test_coins_daily_cap_and_logged_out_earn_nothing():
+    from sqlmodel import Session
+    from app import coins
+    from app.db import CoinTx, engine
+    c = make_client("coin_capped", "scifi")
+    with Session(engine) as s:
+        s.add(CoinTx(user_id=_uid("coin_capped"), amount=coins.DAILY_CAP - 5, reason="word_win", ref="test:cap"))
+        s.commit()
+    r = _play_round(c, "coin_capped", "plasma", ["plasma"])
+    assert r["coins_earned"] == 5 and r["coins_capped"] is True             # only up to the cap
+    r = _play_round(c, "coin_capped", "rocket", ["rocket"])
+    assert r["coins_earned"] == 0 and r["coins_capped"] is True
+    anon = TestClient(app)
+    anon.get("/words")
+    from sqlmodel import select
+    from app.db import WordGame
+    with Session(engine) as s:
+        g = s.exec(select(WordGame).where(WordGame.user_id.is_(None)).order_by(WordGame.id.desc())).first()
+        g.answer = "dragon"; s.add(g); s.commit()
+    r = anon.post("/words/guess", json={"guess": "dragon"}).json()
+    assert r["status"] == "won" and "coins_earned" not in r and "balance" not in r
+
+
+def test_wallet_linking_validation():
+    c = make_client("coin_wallet", "victorian")
+    assert c.post("/settings/wallet", data={"address": "0x123"}).status_code == 400
+    good = "0x52908400098527886e0f7030069857d2e4169ee7"
+    r = c.post("/settings/wallet", data={"address": good}, follow_redirects=False)
+    assert r.status_code == 303
+    page = c.get("/u/coin_wallet/stats").text
+    assert "0x5290…9EE7" in page or "0x5290" in page                       # stored checksummed, shown shortened
+    c.post("/settings/wallet", data={"address": ""})
+    assert "sepolia.basescan.org/address" not in c.get("/u/coin_wallet/stats").text
+
+
+def test_bridge_mints_debits_and_respects_limits(monkeypatch):
+    from sqlmodel import Session
+    from app import chain, coins
+    from app.db import CoinTx, engine
+    minted = []
+    monkeypatch.setattr(chain, "configured", lambda: True)
+    monkeypatch.setattr(chain, "mint", lambda to, amount: minted.append((to, amount)) or "0xabc123")
+    c = make_client("coin_bridger", "fantasy")
+    assert "bridge=off" in c.post("/coins/bridge", follow_redirects=False).headers["location"]   # no wallet yet
+    c.post("/settings/wallet", data={"address": "0x52908400098527886e0f7030069857d2e4169ee7"})
+    assert "bridge=low" in c.post("/coins/bridge", follow_redirects=False).headers["location"]   # balance 0
+    with Session(engine) as s:
+        s.add(CoinTx(user_id=_uid("coin_bridger"), amount=40, reason="word_win", ref="test:bridge"))
+        s.commit()
+    loc = c.post("/coins/bridge", follow_redirects=False).headers["location"]
+    assert "bridge=done" in loc and "tx=0xabc123" in loc
+    assert minted == [(chain.checksum("0x52908400098527886e0f7030069857d2e4169ee7"), 40)]   # whole balance, to the linked wallet
+    with Session(engine) as s:
+        assert coins.balance(s, _uid("coin_bridger")) == 0                   # debited
+    with Session(engine) as s:
+        s.add(CoinTx(user_id=_uid("coin_bridger"), amount=20, reason="word_win", ref="test:bridge2"))
+        s.commit()
+    assert "bridge=wait" in c.post("/coins/bridge", follow_redirects=False).headers["location"]  # cooldown
+    assert len(minted) == 1
+    page = c.get("/u/coin_bridger/stats").text
+    assert "sepolia.basescan.org/tx/0xabc123" in page                       # tx shown in history
+
+
+def test_bridge_failure_keeps_coins(monkeypatch):
+    from sqlmodel import Session
+    from app import chain, coins
+    from app.db import CoinTx, engine
+    monkeypatch.setattr(chain, "configured", lambda: True)
+
+    def broken(to, amount):
+        raise chain.ChainError("rpc down")
+
+    monkeypatch.setattr(chain, "mint", broken)
+    c = make_client("coin_bridge_fail", "caveman")
+    c.post("/settings/wallet", data={"address": "0x52908400098527886e0f7030069857d2e4169ee7"})
+    with Session(engine) as s:
+        s.add(CoinTx(user_id=_uid("coin_bridge_fail"), amount=50, reason="word_win", ref="test:bf"))
+        s.commit()
+    assert "bridge=error" in c.post("/coins/bridge", follow_redirects=False).headers["location"]
+    with Session(engine) as s:
+        assert coins.balance(s, _uid("coin_bridge_fail")) == 50              # nothing lost
+    monkeypatch.setattr(chain, "mint", lambda to, amount: "0xdef")
+    assert "bridge=done" in c.post("/coins/bridge", follow_redirects=False).headers["location"]  # cooldown was released
+
+
+def test_chain_guardrail_refuses_non_testnet(monkeypatch):
+    """Even if BASE_SEPOLIA_RPC is pointed at a mainnet by mistake, nothing can be minted."""
+    import web3 as web3mod
+    from app import chain
+
+    class FakeEth:
+        chain_id = 8453  # Base MAINNET
+
+    class FakeWeb3:
+        HTTPProvider = staticmethod(lambda *a, **k: None)
+
+        def __init__(self, provider):
+            self.eth = FakeEth()
+
+    monkeypatch.setattr(web3mod, "Web3", FakeWeb3)
+    with pytest.raises(chain.ChainError, match="testnet-only"):
+        chain.web3()
+    monkeypatch.setenv("TESTNET_MINTER_KEY", "0x" + "11" * 32)
+    monkeypatch.setenv("LARPIV_TOKEN_ADDRESS", "0x52908400098527886e0f7030069857d2e4169ee7")
+    with pytest.raises(chain.ChainError, match="testnet-only"):
+        chain.mint("0x52908400098527886e0f7030069857d2e4169ee7", 5)

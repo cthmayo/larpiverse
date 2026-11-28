@@ -28,6 +28,14 @@ These are on top of the basic version (text posts, login, comments, votes, theme
 - [ ] Word game extras: hard mode (revealed hints must be reused), a daily shared puzzle per world with a leaderboard, and a themed definition or in-world LLM fact after each round.
 - [ ] Games ideas: a daily in-world riddle/quiz (LLM-generated per world), a 'translate this' guessing game (guess the original sentence from its pirate/caveman version), world-vs-world leaderboards, a collaborative story where each post continues the last.
 
+## $LARPIV coin
+- [x] In-app coin earned from word-game wins (themed per world, daily cap, Treasury on the Stats tab).
+- [x] Testnet mirror: ERC-20 on Base Sepolia, wallet linking and "bridge" minting (testnet only, no real value).
+- [ ] Spend coins: profile flair/badges, custom name colours, unlocking an extra world early, tipping posts.
+- [ ] Earn from other activities (a daily login bonus, first post of the day, reels milestones), each with its own cap.
+- [ ] Leaderboard (richest players per world).
+- [ ] NOT planned: a real-value token. See CLAUDE.md "Coins" for why (UK FCA rules, farming, custody).
+
 ## Other ideas
 - [x] Self-healing translations: posts, comments and bios fill in the viewer's missing world when viewed (`app/lazy.py`).
 - [ ] Heal feed titles too: one batched call for the visible posts missing the viewer's world (they currently show the original until opened once).

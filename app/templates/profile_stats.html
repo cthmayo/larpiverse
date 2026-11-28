@@ -11,6 +11,48 @@
   {% include "_profile_tabs.html" %}
 </section>
 
+<section class="card stats-card treasury">
+  <h2>{{ themes[theme].coin_icon }} {{ ui('treasury_heading') }}</h2>
+  <ul class="stat-tiles">
+    <li><strong>{{ treasury.balance }}</strong><span>{{ themes[theme].coin_name }} · {{ ui('treasury_balance') }}</span></li>
+    <li><strong>{{ treasury.earned }}</strong><span>{{ ui('treasury_earned') }}</span></li>
+  </ul>
+  <p class="meta coin-ticker">$LARPIV</p>
+  {% if treasury.wallet %}
+    <p class="meta wallet-line">{{ ui('wallet_linked') }}: <a href="{{ treasury.wallet_url }}" target="_blank" rel="noopener noreferrer"><code>{{ treasury.wallet[:6] }}…{{ treasury.wallet[-4:] }}</code> ↗</a></p>
+  {% endif %}
+  {% if is_owner %}
+    {% if treasury.bridge_msg %}
+      <p class="{{ 'bridge-ok' if treasury.bridge_msg == 'done' else 'warn' }}">
+        {%- if treasury.bridge_msg == 'done' %}{{ ui('bridge_done') }}{% if treasury.tx %} <a href="https://sepolia.basescan.org/tx/{{ treasury.tx }}" target="_blank" rel="noopener noreferrer">↗</a>{% endif %}
+        {%- elif treasury.bridge_msg == 'wait' %}{{ ui('bridge_wait') }}
+        {%- elif treasury.bridge_msg == 'low' %}{{ ui_text('bridge_low').replace('{min}', treasury.bridge_min|string) }}
+        {%- elif treasury.bridge_msg == 'off' %}{{ ui('bridge_off') }}
+        {%- else %}{{ ui('bridge_error') }}{% endif %}
+      </p>
+    {% endif %}
+    {% if treasury.token_on and treasury.wallet %}
+      <form method="post" action="/coins/bridge" class="bridge-form">
+        <button class="btn" {% if treasury.balance < treasury.bridge_min %}disabled{% endif %}>⛓ {{ ui_text('bridge_button').replace('{coin}', themes[theme].coin_name) }}</button>
+        <span class="meta">{{ ui('bridge_note') }}</span>
+      </form>
+    {% elif treasury.token_on %}
+      <p class="meta"><a href="/settings#wallet">{{ ui('bridge_off') }}</a></p>
+    {% endif %}
+    {% if treasury.recent %}
+      <h3 class="dist-heading">{{ ui('treasury_recent') }}</h3>
+      <ul class="tx-list">
+        {% for t in treasury.recent %}
+          <li><span class="tx-amt {{ 'pos' if t.amount > 0 else 'neg' }}">{{ '+' if t.amount > 0 }}{{ t.amount }}</span>
+              <span>{{ ui('reason_' ~ t.reason) if t.reason in ('word_win', 'bridge_out') else t.reason }}</span>
+              {% if t.detail %}<a href="https://sepolia.basescan.org/tx/{{ t.detail }}" target="_blank" rel="noopener noreferrer">↗</a>{% endif %}
+              <time class="meta">{{ t.created_at.strftime("%d %b %H:%M") }}</time></li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  {% endif %}
+</section>
+
 <section class="card stats-card">
   <h2>🎬 {{ ui('stats_reels_heading') }}</h2>
   {% if reel.watched %}

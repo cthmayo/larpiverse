@@ -170,6 +170,25 @@ class ReelStats(SQLModel, table=True):
     updated_at: datetime = Field(default_factory=_utcnow)
 
 
+class CoinTx(SQLModel, table=True):
+    """$LARPIV in-app coin ledger. Balance = SUM(amount). `ref` is unique, so a reward (e.g.
+    'word:123') can never be paid twice. No cash value; see app/coins.py."""
+    id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True)
+    amount: int
+    reason: str = Field(max_length=32)  # word_win | bridge_out | …
+    ref: str = Field(max_length=96, unique=True)
+    detail: str = ""  # e.g. a testnet tx hash for bridge_out
+    created_at: datetime = Field(default_factory=_utcnow, index=True)
+
+
+class Wallet(SQLModel, table=True):
+    """A player's linked EVM address (for minting $LARPIV on the Base Sepolia testnet)."""
+    user_id: int = Field(foreign_key="user.id", primary_key=True)
+    address: str = Field(max_length=42)
+    last_bridge_at: Optional[datetime] = None
+
+
 class ApiUsage(SQLModel, table=True):
     """Daily external-API quota spent (e.g. YouTube units), keyed like 'youtube:2026-11-28' (Pacific day)."""
     key: str = Field(primary_key=True, max_length=64)

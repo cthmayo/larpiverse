@@ -21,7 +21,7 @@ from sqlalchemy import func  # noqa: E402
 from sqlmodel import Session, select  # noqa: E402
 from starlette.middleware.sessions import SessionMiddleware  # noqa: E402
 
-from . import auth, dms, lazy, links, llm, reels, stats, wordgame  # noqa: E402
+from . import auth, chain, coins, dms, lazy, links, llm, reels, stats, wordgame  # noqa: E402
 from .db import (  # noqa: E402
     DB_IS_EPHEMERAL,
     DB_KIND,
@@ -31,6 +31,7 @@ from .db import (  # noqa: E402
     PostTranslation,
     User,
     PostLink,
+    Wallet,
     Profile,
     ProfileTranslation,
     Vote,
@@ -90,6 +91,7 @@ def render(request: Request, name: str, session: Session, status_code: int = 200
     ctx.update(
         user=user, ephemeral_db=DB_IS_EPHEMERAL,
         unread_total=dms.unread_total(session, user.id) if user else 0,
+        coin_balance=coins.balance(session, user.id) if user else None,
         # The theme picker previews every world in its own fonts, so those pages load all of them.
         fonts_url=fonts_url(THEMES if ctx.get("all_fonts") else [theme]),
         asset_v=ASSET_VERSION,
@@ -109,7 +111,7 @@ def healthz():
     return {"db": DB_KIND, "db_ephemeral": DB_IS_EPHEMERAL, "llm_configured": bool(os.getenv("LLM_API_KEY")),
             "llm_models": llm.models(),
             "secret_key_set": bool(os.getenv("SECRET_KEY")), "reels_configured": reels.configured(),
-            "startup_error": STARTUP_ERROR}
+            "startup_error": STARTUP_ERROR, "token_configured": chain.configured()}
 
 
 def redirect(url: str) -> RedirectResponse:
@@ -314,8 +316,9 @@ def settings_form(request: Request, session: Session = Depends(get_session)):
         return redirect("/login")
     user = auth.current_user(request, session)
     profile = session.get(Profile, user.id)
+    wallet = session.get(Wallet, user.id)
     return render(request, "settings.html", session, all_fonts=True, bio=profile.bio if profile else "",
-                  max_bio=MAX_BIO)
+                  max_bio=MAX_BIO, wallet=wallet.address if wallet else "")
 
 
 @app.post("/settings")
@@ -420,10 +423,74 @@ def view_profile_stats(username: str, request: Request, session: Session = Depen
     owner = find_user(session, username)
     viewer = auth.current_user(request, session)
     reel = stats.reel_stats(session, owner.id)
+    is_owner = viewer is not None and viewer.id == owner.id
+    wallet = session.get(Wallet, owner.id)
     return render(request, "profile_stats.html", session, owner=owner, tab="stats",
-                  is_owner=viewer is not None and viewer.id == owner.id,
+                  is_owner=is_owner,
+                  treasury={"balance": coins.balance(session, owner.id), "earned": coins.total_earned(session, owner.id),
+                            "recent": coins.recent(session, owner.id) if is_owner else [],
+                            "wallet": wallet.address if wallet else None,
+                            "wallet_url": chain.explorer_address(wallet.address) if wallet else None,
+                            "token_on": chain.configured(), "bridge_min": coins.BRIDGE_MIN,
+                            "tx": request.query_params.get("tx"), "bridge_msg": request.query_params.get("bridge")},
                   reel=reel, distance=stats.format_distance(reel["metres"]),
                   words=stats.word_stats(session, owner.id))
+
+
+@app.post("/settings/wallet")
+def save_wallet(request: Request, address: str = Form(""), session: Session = Depends(get_session)):
+    user = auth.current_user(request, session)
+    if user is None:
+        return redirect("/login")
+    address = address.strip()
+    row = session.get(Wallet, user.id)
+    if not address:
+        if row:
+            session.delete(row)
+            session.commit()
+        return redirect(f"/u/{user.username}/stats")
+    if not chain.is_address(address):
+        return render(request, "settings.html", session, status_code=400, all_fonts=True, max_bio=MAX_BIO,
+                      bio=(session.get(Profile, user.id).bio if session.get(Profile, user.id) else ""),
+                      wallet=address, wallet_error=True)
+    row = row or Wallet(user_id=user.id, address="")
+    row.address = chain.checksum(address)
+    session.add(row)
+    session.commit()
+    return redirect(f"/u/{user.username}/stats")
+
+
+@app.post("/coins/bridge")
+def bridge_coins(request: Request, session: Session = Depends(get_session)):
+    """Mint the player's whole in-app balance as $LARPIV on the Base Sepolia TESTNET."""
+    user = auth.current_user(request, session)
+    if user is None:
+        return redirect("/login")
+    back = f"/u/{user.username}/stats"
+    wallet = session.get(Wallet, user.id)
+    amount = coins.balance(session, user.id)
+    if not chain.configured() or wallet is None:
+        return redirect(back + "?bridge=off")
+    if amount < coins.BRIDGE_MIN:
+        return redirect(back + "?bridge=low")
+    now = datetime.now(timezone.utc)
+    last = wallet.last_bridge_at
+    if last is not None and (last if last.tzinfo else last.replace(tzinfo=timezone.utc)) > now - coins.BRIDGE_COOLDOWN:
+        return redirect(back + "?bridge=wait")
+    wallet.last_bridge_at = now  # claim the cooldown BEFORE minting, so a double-click can't mint twice
+    session.add(wallet)
+    session.commit()
+    try:
+        tx_hash = chain.mint(wallet.address, amount)
+    except chain.ChainError as e:
+        log.warning("bridge for user %s failed: %s", user.id, e)
+        wallet.last_bridge_at = last
+        session.add(wallet)
+        session.commit()
+        return redirect(back + "?bridge=error")
+    session.add(coins.CoinTx(user_id=user.id, amount=-amount, reason="bridge_out", ref=f"bridge:{tx_hash}", detail=tx_hash))
+    session.commit()
+    return redirect(back + f"?bridge=done&tx={tx_hash}")
 
 
 @app.post("/u/{username}/retry")
@@ -890,6 +957,8 @@ async def words_guess(request: Request, session: Session = Depends(get_session))
     if b["status"] != "playing" and user is not None:
         ws = stats.word_stats(session, user.id)
         out.update(streak=ws["current_streak"], best_streak=ws["best_streak"])
+        earned, capped = coins.award_word_win(session, game)
+        out.update(coins_earned=earned, coins_capped=capped, balance=coins.balance(session, user.id))
     return out
 
 

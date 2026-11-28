@@ -7,6 +7,8 @@ Themed UI words live in app/ui_strings.py. `reel_queries` are YouTube search ter
 
 THEMES: dict[str, dict[str, str]] = {
     "scifi": {
+        "coin_name": "credits",
+        "coin_icon": "💠",
         "reel_queries": ['retro sci-fi', 'space station tour', 'cyberpunk city', 'spaceship cockpit', 'astronaut life in space', 'sci-fi short film', 'robot dance'],
         "inbox_icon": "📡",
         "fonts": "family=VT323&family=Share+Tech+Mono",
@@ -20,6 +22,8 @@ THEMES: dict[str, dict[str, str]] = {
         ),
     },
     "pirate": {
+        "coin_name": "doubloons",
+        "coin_icon": "🪙",
         "reel_queries": ['sea shanty', 'pirate shanty', 'tall ship sailing storm', 'pirate cosplay', 'ship in rough seas', 'treasure hunt', 'pirate ship tour'],
         "inbox_icon": "🦜",
         "fonts": "family=Pirata+One&family=Kalam:wght@400;700",
@@ -33,6 +37,8 @@ THEMES: dict[str, dict[str, str]] = {
         ),
     },
     "victorian": {
+        "coin_name": "shillings",
+        "coin_icon": "💷",
         "reel_queries": ['victorian era', 'steampunk', 'victorian ballroom dance', 'victorian history', 'victorian costume', 'gaslight london history', 'regency era dance'],
         "inbox_icon": "✉️",
         "fonts": "family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&family=EB+Garamond:ital,wght@0,400;0,600;1,400",
@@ -46,6 +52,8 @@ THEMES: dict[str, dict[str, str]] = {
         ),
     },
     "fantasy": {
+        "coin_name": "gold crowns",
+        "coin_icon": "👑",
         "reel_queries": ['medieval fantasy', 'dragon animation', 'renaissance faire', 'castle tour', 'medieval music', 'sword fighting', 'knight in armour'],
         "inbox_icon": "🐦‍⬛",
         "fonts": "family=Cinzel+Decorative:wght@700&family=Cinzel:wght@500;700&family=EB+Garamond:ital,wght@0,400;0,600;1,400",
@@ -59,6 +67,8 @@ THEMES: dict[str, dict[str, str]] = {
         ),
     },
     "caveman": {
+        "coin_name": "shiny rocks",
+        "coin_icon": "💎",
         "reel_queries": ['stone age', 'primitive skills', 'primitive technology', 'mammoth', 'flintknapping', 'cave paintings', 'making fire primitive'],
         "inbox_icon": "🥁",
         "fonts": "family=Rubik+Dirt&family=Rubik:wght@500;700",
@@ -72,6 +82,8 @@ THEMES: dict[str, dict[str, str]] = {
         ),
     },
     "romcom": {
+        "coin_name": "kisses",
+        "coin_icon": "💋",
         "reel_queries": ['romantic comedy scene', 'cute couple', 'meet cute', 'surprise proposal', 'rom com', 'first date funny', 'wholesome couple'],
         "inbox_icon": "💌",
         "fonts": "family=Pacifico&family=Nunito:wght@400;600;800",

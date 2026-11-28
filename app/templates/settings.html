@@ -14,6 +14,17 @@
   <p><a href="/u/{{ user.username }}">{{ ui('your_profile') }} →</a></p>
 </section>
 
+<section class="card narrow" id="wallet">
+  <form method="post" action="/settings/wallet" class="stack">
+    <label>{{ ui('wallet_label') }}
+      <input name="address" value="{{ wallet or '' }}" placeholder="0x…" autocomplete="off" spellcheck="false" maxlength="42">
+    </label>
+    <p class="meta form-hint">{{ ui('wallet_hint') }}</p>
+    {% if wallet_error %}<p class="error">{{ ui('wallet_invalid') }}</p>{% endif %}
+    <button class="btn">{{ ui('wallet_save') }}</button>
+  </form>
+</section>
+
 <section class="card narrow">
   <form method="post" action="/settings" class="stack">
     {% set selected = user.theme %}

@@ -112,6 +112,14 @@
       row += 1; current = ""; status = data.status;
       if (status !== "playing") {
         showEnd(status, data.answer, !reduceMotion);
+        if (data.coins_earned || data.coins_capped) {  // $LARPIV reward for a won round
+          const el = document.getElementById("words-coins");
+          el.textContent = data.coins_earned ? root.dataset.msgCoins.replace("{n}", data.coins_earned) : root.dataset.msgCapped;
+          setTimeout(() => {
+            el.hidden = false;
+            document.querySelectorAll("[data-coin-balance]").forEach((b) => { b.textContent = data.balance; });
+          }, reduceMotion ? 0 : board.length * 260 + 500);
+        }
         if (data.streak !== undefined) {  // logged-in players see their streak
           const el = document.getElementById("words-streak");
           el.textContent = root.dataset.msgStreak.replace("{n}", data.streak).replace("{b}", data.best_streak);

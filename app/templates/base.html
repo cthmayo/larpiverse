@@ -17,6 +17,9 @@
     <nav>
       {% if user %}
         <a href="/submit" class="btn">{{ ui('new_post') }}</a>
+        <a href="/u/{{ user.username }}/stats" class="coin-chip" title="{{ ui_text('coins_title') }}: {{ coin_balance }} {{ themes[theme].coin_name }}" aria-label="{{ ui_text('coins_title') }}: {{ coin_balance }} {{ themes[theme].coin_name }}">
+          <span aria-hidden="true">{{ themes[theme].coin_icon }}</span> <span data-coin-balance>{{ coin_balance }}</span>
+        </a>
         <a href="/messages" class="inbox-link" aria-label="{{ ui_text('messages') }}{% if unread_total %} ({{ unread_total }}){% endif %}">
           <span class="ui inbox-icon" data-en="Messages">{{ themes[theme].inbox_icon }}</span>
           <span class="badge" data-unread-badge {% if not unread_total %}hidden{% endif %}>{{ unread_total if unread_total < 10 else '9+' }}</span>
