@@ -4,7 +4,8 @@ import tempfile
 # Must be set before the app is imported.
 _tmp = tempfile.mkdtemp()
 os.environ["DATABASE_URL"] = f"sqlite:///{_tmp}/test.db"
-os.environ["LLM_API_KEY"] = ""  # use the stub translator
+os.environ["LLM_API_KEY"] = ""  # use the stub translator (set before .env is loaded,
+os.environ["GEMINI_API_KEY"] = ""  # which never overrides existing vars)
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -135,6 +136,23 @@ def test_fallback_model_used_when_main_fails(monkeypatch):
     out = llm.translate_post("Hello", "")
     assert calls == ["main-model", "broken-json-model", "good-model"]
     assert out["caveman"]["title"] == "caveman title"
+
+
+def test_gemini_entries_route_to_gemini_and_skip_without_key(monkeypatch):
+    monkeypatch.setenv("LLM_API_KEY", "groq-key")
+    monkeypatch.setenv("LLM_MODEL", "openai/gpt-oss-120b")
+    monkeypatch.setenv("LLM_FALLBACK_MODELS", "openai/gpt-oss-20b,gemini:gemini-2.5-flash")
+    assert llm.models() == ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]  # no Gemini key -> skipped
+
+    monkeypatch.setenv("GEMINI_API_KEY", "gem-key")
+    assert llm.models()[-1] == "gemini:gemini-2.5-flash"
+    model, base_url, key = llm._resolve("gemini:gemini-2.5-flash")
+    assert (model, key) == ("gemini-2.5-flash", "gem-key") and "generativelanguage" in base_url
+    model, base_url, key = llm._resolve("openai/gpt-oss-20b")  # unprefixed: main provider
+    assert (model, key) == ("openai/gpt-oss-20b", "groq-key") and "groq" in base_url
+
+    monkeypatch.setenv("LLM_API_KEY", "")  # Gemini alone is enough to run
+    assert llm.models() == ["gemini:gemini-2.5-flash"] and llm._llm_enabled()
 
 
 def test_all_models_failing_raises(monkeypatch):

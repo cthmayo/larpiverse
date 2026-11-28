@@ -5,7 +5,8 @@ Uses the OpenAI-compatible API, so any provider works by changing env vars:
   LLM_BASE_URL  (default: Groq)   LLM_MODEL   LLM_API_KEY
   LLM_FALLBACK_MODELS  comma-separated models tried in order if the main one fails
                        (rate limit, outage, model withdrawn, bad output). "" disables.
-If LLM_API_KEY is unset, a stub is used so the app still runs offline.
+                       Prefix "gemini:" to use Google Gemini (needs GEMINI_API_KEY).
+If no key is configured at all, a stub is used so the app still runs offline.
 """
 
 import json
@@ -20,7 +21,9 @@ log = logging.getLogger("larpiverse.llm")
 DEFAULT_BASE_URL = "https://api.groq.com/openai/v1"
 DEFAULT_MODEL = "openai/gpt-oss-120b"
 # On Groq each model has its own separate free-tier quota, so falling back also buys capacity.
-DEFAULT_FALLBACK_MODELS = "openai/gpt-oss-20b"
+# The Gemini entry is a different provider entirely, so it survives a Groq outage; it is
+# skipped automatically unless GEMINI_API_KEY is set.
+DEFAULT_FALLBACK_MODELS = "openai/gpt-oss-20b,gemini:gemini-2.5-flash"
 
 SYSTEM_PROMPT = """You are the translation engine of LARPiverse, a social network where every \
 user lives in a different themed world. You rewrite user-written text into several themes.
@@ -45,30 +48,50 @@ def _theme_block(themes: list[str]) -> str:
     return "\n".join(f'- "{t}": {THEMES[t]["name"]}. {THEMES[t]["style"]}' for t in themes)
 
 
+# Entries in the model chain may be prefixed "<provider>:" to use a different provider than the
+# main one (LLM_BASE_URL / LLM_API_KEY). Unprefixed entries use the main provider.
+PROVIDERS = {
+    "gemini": {
+        "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
+        "key_env": "GEMINI_API_KEY",
+    },
+}
+
+
+def _resolve(entry: str) -> tuple[str, str, str | None]:
+    """Chain entry -> (model name, base_url, api key or None if not configured)."""
+    prefix, sep, rest = entry.partition(":")
+    if sep and prefix in PROVIDERS:
+        p = PROVIDERS[prefix]
+        return rest, p["base_url"], os.getenv(p["key_env"]) or None
+    return entry, os.getenv("LLM_BASE_URL", DEFAULT_BASE_URL), os.getenv("LLM_API_KEY") or None
+
+
 def models() -> list[str]:
-    """Main model first, then fallbacks (deduplicated, order kept)."""
+    """Usable chain: main model, then fallbacks (deduplicated, order kept, entries without a key skipped)."""
     chain = [os.getenv("LLM_MODEL") or DEFAULT_MODEL]
     chain += [m.strip() for m in os.getenv("LLM_FALLBACK_MODELS", DEFAULT_FALLBACK_MODELS).split(",")]
-    return list(dict.fromkeys(m for m in chain if m))
+    return [m for m in dict.fromkeys(m for m in chain if m) if _resolve(m)[2]]
 
 
-def _client():
+def _client(base_url: str, api_key: str):
     from openai import OpenAI  # imported lazily so tests/stub don't need network
 
     return OpenAI(
-        api_key=os.environ["LLM_API_KEY"],
-        base_url=os.getenv("LLM_BASE_URL", DEFAULT_BASE_URL),
+        api_key=api_key,
+        base_url=base_url,
         timeout=25,
         max_retries=0,  # don't sit waiting out a rate limit: move straight to the next model
     )
 
 
 def _llm_enabled() -> bool:
-    return bool(os.getenv("LLM_API_KEY"))
+    return bool(models())
 
 
-def _call_json(user_prompt: str, model: str) -> dict:
-    resp = _client().chat.completions.create(
+def _call_json(user_prompt: str, entry: str) -> dict:
+    model, base_url, api_key = _resolve(entry)
+    resp = _client(base_url, api_key).chat.completions.create(
         model=model,
         messages=[
             {"role": "system", "content": SYSTEM_PROMPT},

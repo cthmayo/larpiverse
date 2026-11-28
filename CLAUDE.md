@@ -36,14 +36,14 @@ tests/           pytest; stub LLM (no key) + monkeypatched failures
 - Comments go through `llm.translate_comment(body, context, themes)`, where `context[theme] = {post_title, post_body, parent}` holds the already-rewritten texts.
 - If it fails (rate limit, bad JSON), status becomes `failed` and the original text is shown with a warning. The author sees a **Retry** button (`POST /p/{id}/retry`, `POST /c/{id}/retry`). Retry only rewrites the **missing** themes, so after a new theme is added the author can fill in old posts. Readers see the original text until then.
 - If `LLM_API_KEY` is empty, a **stub** prefixes `[Theme Name]` to the text, so the app and tests run offline.
-- **Fallback chain:** `llm.models()` is `LLM_MODEL` followed by `LLM_FALLBACK_MODELS` (default `openai/gpt-oss-20b`). `_with_fallback` tries each model in order. Any API error (429, outage, withdrawn model) or unusable output (bad JSON, a missing theme) moves on to the next. The SDK's `max_retries=0`, so a rate limit fails over straight away. Each Groq model has its own free quota, so the fallbacks also add capacity. Models get withdrawn (llama-3.3-70b disappeared in 2026), so check `/healthz` and Groq's model list if every model starts failing.
+- **Fallback chain:** `llm.models()` is `LLM_MODEL` followed by `LLM_FALLBACK_MODELS` (default `openai/gpt-oss-20b,gemini:gemini-2.5-flash`). Entries prefixed `gemini:` go to Google's OpenAI-compatible endpoint with `GEMINI_API_KEY`, so they survive a Groq-wide outage or a revoked key. Entries whose key isn't set are skipped (`llm.PROVIDERS`, `llm._resolve`). `_with_fallback` tries each model in order. Any API error (429, outage, withdrawn model) or unusable output (bad JSON, a missing theme) moves on to the next. The SDK's `max_retries=0`, so a rate limit fails over straight away. Each Groq model has its own free quota, so the fallbacks also add capacity. Models get withdrawn (llama-3.3-70b disappeared in 2026), so check `/healthz` and Groq's model list if every model starts failing.
 - Free-tier limits, measured on 2026-11-28 for gpt-oss-120b: **8,000 tokens/min** (the tight one) and **1,000 requests/day**. A post costs about 1.6k tokens, which is about 4–5 posts a minute across the whole site; comments cost more because of the context. There's also a daily token cap; see console.groq.com/settings/limits. That's one call per post or comment, whatever the number of themes.
 
 ## Routes
 `/register` `/login` `/logout` `/settings` (theme switch), `/` (feed, `?sort=hot|new|top`), `/submit`, `/p/{id}`, `/p/{id}/comment` (form field `parent_id` for replies), `/p/{id}/retry`, `/c/{id}/retry`, `GET /healthz` (DB kind and model chain, no secrets), `POST /vote` (JSON `{type: post|comment, id, value: 1|-1}`; repeating the same vote clears it).
 
 ## Env vars (`.env`, see `.env.example`)
-`LLM_API_KEY`, `LLM_BASE_URL` (default Groq), `LLM_MODEL`, `LLM_FALLBACK_MODELS`, `SECRET_KEY`, `DATABASE_URL`. `VERCEL=1` is set automatically on Vercel; it turns on secure cookies and, with no DB URL, an ephemeral `/tmp` SQLite.
+`LLM_API_KEY`, `LLM_BASE_URL` (default Groq), `LLM_MODEL`, `LLM_FALLBACK_MODELS`, `GEMINI_API_KEY`, `SECRET_KEY`, `DATABASE_URL`. `VERCEL=1` is set automatically on Vercel; it turns on secure cookies and, with no DB URL, an ephemeral `/tmp` SQLite.
 
 ## Run / test
 ```
