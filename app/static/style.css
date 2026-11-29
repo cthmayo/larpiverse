@@ -204,7 +204,7 @@ body.chat-page .container { flex: 1; min-height: 0; width: 100%; display: flex; 
 .act.soon { opacity: .55; cursor: default; }
 .act .badge { margin-left: 2px; }
 @media (min-width: 1100px) {
-  .layout { display: grid; grid-template-columns: 250px minmax(0, 1fr) 250px; }  /* symmetric: feed dead centre */
+  .layout { display: grid; grid-template-columns: 280px minmax(0, 1fr) 280px; }  /* symmetric: feed dead centre */
   .layout > .container { width: 100%; }  /* grid items with margin:auto shrink-to-fit; keep the column full width (max 760px) */
   .activities { position: sticky; top: 76px; align-self: start; flex-direction: column; gap: 6px; overflow: visible;
     margin: 16px 0 0 16px; padding: 14px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); }
@@ -567,7 +567,15 @@ body.reels-page .container { flex: 1; min-height: 0; width: 100%; display: flex;
 .notif.unread a { background: rgba(255, 200, 60, .16); box-shadow: inset 3px 0 0 var(--accent, #c80); }
 .notif-head, .notif-snippet { overflow-wrap: anywhere; }
 .notif-snippet { opacity: .85; font-size: .92rem; }
-.search-box { flex: 0 1 260px; margin: 0 12px; min-width: 120px; }
+.search-box { flex: 0 1 260px; margin: 0 8px; min-width: 0; }
 .search-box input { width: 100%; padding: 6px 10px; border-radius: 999px; font-size: .9rem; }
 .search-page-form { display: flex; gap: 8px; margin-bottom: 14px; }
 .search-page-form input { flex: 1; min-width: 0; padding: 10px; font-size: 1rem; }
+
+/* Desktop (>=1000px) top bar stays on ONE row: the search box shrinks first, then the username truncates. Narrower screens wrap. */
+@media (min-width: 1000px) {
+  .topbar { flex-wrap: nowrap; }
+  .brand { flex: none; white-space: nowrap; }
+  .topbar nav { flex: none; flex-wrap: nowrap; white-space: nowrap; }
+  .nav-user { display: inline-block; vertical-align: middle; max-width: 12em; overflow: hidden; text-overflow: ellipsis; }
+}
