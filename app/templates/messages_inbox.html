@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_macros.html" import tick %}
 {% block title %}{{ ui_text('messages') }} · LARPiverse{% endblock %}
 {% block content %}
 <section class="card inbox">
@@ -9,7 +10,7 @@
         <li class="inbox-row{{ ' unread' if r.unread else '' }}">
           <a href="/messages/{{ r.id }}">
             <div class="inbox-top">
-              <span class="inbox-name">{{ r.other.username }}</span>
+              <span class="inbox-name">{{ r.other.username }}{{ tick(r.other) }}</span>
               <span class="inbox-world" title="{{ themes[r.other.theme].name }}">{{ themes[r.other.theme].emoji }}</span>
               <time class="inbox-time meta" datetime="{{ r.at.isoformat() }}">{% if r.at.date() == today %}{{ r.at.strftime("%H:%M") }}{% else %}{{ r.at.strftime("%d %b") }}{% endif %}</time>
             </div>

@@ -34,6 +34,7 @@ The original brief was text posts, login, comments, votes and rewriting into eve
 
 ### $LARPIV
 - [x] In-app coin from game wins plus daily login, first post of the day and Reels bonuses, each capped.
+- [x] Paid "Verified" blue tick (the joke), sold in every world's shop, shown next to your name everywhere.
 - [x] Shop + badge case: 24 unique badges (4 per world, game-icons.net art), collected across worlds.
 - [x] Treasury labelled in the world where each coin was earned or spent.
 - [x] Testnet mirror: ERC-20 on Base Sepolia, wallet linking, send any amount (testnet only, no real value).

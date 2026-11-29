@@ -7,12 +7,26 @@
   <h1>{{ ui('act_shop') }}</h1>
   <p class="meta">{{ ui('shop_hint') }}</p>
   <p class="shop-unique">Every badge is one of a kind: it looks the same in every world, and each world's shop sells different ones. Visit the other worlds' shops to collect all {{ total }}.</p>
-  {% if user %}<p class="shop-progress"><strong>{{ mine|length }} / {{ total }}</strong> collected</p>{% endif %}
+  {% if user %}<p class="shop-progress"><strong>{{ collected }} / {{ total }}</strong> collected</p>{% endif %}
   {% if user %}<p class="shop-balance">{{ th.coin_icon }} <strong>{{ coin_balance }}</strong> {{ th.coin_name }}</p>{% endif %}
   {% if msg %}
     <p class="{{ 'bridge-ok' if msg == 'shop_bought' else 'warn' }}" role="status">
       {%- if msg == 'shop_bought' and bought %}{{ ui_text('shop_bought').replace('{badge}', bought.name) }}{% else %}{{ ui(msg) }}{% endif %}</p>
   {% endif %}
+  <div class="shop-verified{{ ' is-owned' if verified.id in mine else '' }}">
+    <span class="verified-big" aria-hidden="true"><svg viewBox="0 0 24 24" width="64" height="64"><path fill="#1d9bf0" d="M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81c-.66-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.33 2.19c-1.4-.46-2.91-.2-3.92.81s-1.26 2.52-.8 3.91c-1.31.67-2.2 1.91-2.2 3.34s.89 2.67 2.2 3.34c-.46 1.39-.21 2.9.8 3.91s2.52 1.26 3.91.81c.67 1.31 1.91 2.19 3.34 2.19s2.68-.88 3.34-2.19c1.39.45 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34z"/><path fill="#fff" d="M10.54 16.4 6.9 12.76l1.41-1.41 2.23 2.23 5.15-5.15 1.41 1.41z"/></svg></span>
+    <div class="shop-verified-copy">
+      <h2>Get Verified</h2>
+      <p class="meta">{{ verified.blurb }} Sold in every world's shop.</p>
+      <p class="shop-price">{{ th.coin_icon }} {{ verified.price }} {{ th.coin_name }}</p>
+    </div>
+    <div class="shop-verified-buy">
+      {% if verified.id in mine %}<p class="shop-owned">Verified ✓</p>
+      {% elif not user %}<a class="btn" href="/register">{{ ui('join') }}</a>
+      {% else %}<form method="post" action="/shop/buy/{{ verified.id }}"><button class="btn" {% if coin_balance < verified.price %}disabled title="{{ ui_text('shop_cant_afford') }}"{% endif %}>Get verified</button></form>{% endif %}
+    </div>
+  </div>
+
   <ul class="shop-grid">
     {% for b in items %}
       <li class="shop-item{{ ' is-owned' if b.id in mine else '' }}">

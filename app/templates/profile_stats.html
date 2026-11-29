@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% from "_macros.html" import tick %}
 {% block title %}{{ owner.username }} · {{ ui_text('stats_tab') }} · LARPiverse{% endblock %}
 {% block content %}
 <section class="card profile">
   <div class="profile-kicker">{{ ui('profile') }}</div>
-  <h1 class="profile-name">{{ owner.username }}</h1>
+  <h1 class="profile-name">{{ owner.username }}{{ tick(owner) }}</h1>
   <div class="profile-facts meta">
     <span class="nw">{{ ui('hails_from') }} {{ themes[owner.theme].emoji }} {{ themes[owner.theme].name }}</span>
     · <span class="nw">{{ ui('joined') }} {{ owner.created_at.strftime("%d %b %Y") }}</span>

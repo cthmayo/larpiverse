@@ -58,6 +58,27 @@ for _theme, _items in _BADGES.items():
                        "icon": f"badges/{_id}.svg"}
 
 
+# Verification: a joke "pay to be official" item sold in EVERY world's shop (same item, same price).
+# It's stored like a badge (BadgeOwned, id "verified") but isn't one of the 24 collectables.
+VERIFIED_ID = "verified"
+VERIFIED = {"id": VERIFIED_ID, "theme": None, "name": "Verified ✓",
+            "blurb": "Get the blue tick next to your name everywhere. Totally official. Definitely not just paid for.",
+            "price": 500}
+
+
+def lookup(badge_id: str) -> dict | None:
+    return VERIFIED if badge_id == VERIFIED_ID else BADGES.get(badge_id)
+
+
+def is_verified(session: Session, user_id: int) -> bool:
+    return session.exec(select(BadgeOwned.id).where(BadgeOwned.user_id == user_id,
+                                                    BadgeOwned.badge_id == VERIFIED_ID)).first() is not None
+
+
+def verified_ids(session: Session) -> set[int]:
+    return set(session.exec(select(BadgeOwned.user_id).where(BadgeOwned.badge_id == VERIFIED_ID)).all())
+
+
 def world_label(badge: dict) -> str:
     from .themes import THEMES
     t = THEMES[badge["theme"]]
@@ -86,9 +107,9 @@ class BuyError(Exception):
 def buy(session: Session, user, badge_id: str) -> dict:
     """Charge the price and add the badge. Only your current world's shop sells to you."""
     from . import coins
-    badge = BADGES.get(badge_id)
-    if badge is None or badge["theme"] != user.theme:
-        raise BuyError("shop_not_here")
+    badge = lookup(badge_id)
+    if badge is None or (badge["theme"] is not None and badge["theme"] != user.theme):
+        raise BuyError("shop_not_here")   # world badges only in their own world; Verified everywhere
     if badge_id in owned_ids(session, user.id):
         raise BuyError("shop_owned")
     if coins.balance(session, user.id) < badge["price"]:

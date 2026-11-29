@@ -77,6 +77,7 @@ Pick a world when you join: 🚀 Sci-Fi, 🏴‍☠️ Pirate, 🎩 Victorian, �
 - **Shop:** each world's shop (Ye Olde Trading Post, Supply Depot, The Emporium, Bazaar of Wonders, Trade Rock, Gift Shop) sells 4 badges.
   - Every badge is unique and looks the same in every world, so collecting all 24 means switching world and visiting the other shops. Each shop also lists the other worlds' badges and shows your "n / 24" progress.
   - Owned badges go in your profile's badge case, with their names underneath. Hover or long-press a badge to see its name and home world.
+- **Get Verified:** the same blue-tick verification is sold in every world's shop (500 coins). Totally official. Definitely not just paid for. Once bought, a ✓ appears next to your name everywhere: posts, comments, profiles, friend lists, search and DMs.
 - **Treasury:** recent coin activity on the Stats tab. Each line is labelled in the world where it was earned or spent, e.g. "🐉 Dragonillion flight" or "🏴‍☠️ Piratle: Cracked a chest", so you can see which game paid what. Bonuses use your current world.
 - **Testnet token:** link a wallet in Edit Profile, then send any amount of your coins (at least 10) to it as a real ERC-20 on the **Base Sepolia testnet**. These are test tokens and worthless by design. Sends link to the transaction on the explorer. [Token contract](https://sepolia.basescan.org/address/0xa698bf09cD32f22219191bdd78010376b505DfBC).
 

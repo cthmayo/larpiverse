@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_macros.html" import tick %}
 {% block title %}{{ other.username }} · {{ ui_text('messages') }} · LARPiverse{% endblock %}
 {% block body_class %}chat-page{% endblock %}
 {% block content %}
@@ -12,7 +13,7 @@
   <header class="chat-head">
     <a class="chat-back" href="/messages" aria-label="{{ ui_text('messages') }}">←</a>
     <div class="chat-who">
-      <a class="chat-name" href="/u/{{ other.username }}">{{ other.username }}</a>
+      <a class="chat-name" href="/u/{{ other.username }}">{{ other.username }}{{ tick(other) }}</a>
       <span class="meta">{{ ui('hails_from') }} {{ themes[other.theme].emoji }} {{ themes[other.theme].name }}</span>
     </div>
   </header>

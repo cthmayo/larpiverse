@@ -99,3 +99,29 @@ def test_reels_bonus_per_metre_with_carry_and_cap():
     for _ in range(40):
         c.post("/reels/stats", json={"watched": 1, "px": 10 ** 9})                 # tampered (clamped) reports
     assert _bal("scroller") == coins.REELS_DAILY_MAX
+
+
+def test_verified_sold_in_every_shop_and_tick_shows_everywhere():
+    a = make_client("verify_me", "caveman")
+    other = make_client("verify_viewer", "romcom")
+    for theme_client in (a, other):
+        page = theme_client.get("/shop").text
+        assert "Get Verified" in page and 'action="/shop/buy/verified"' in page        # every world's shop
+    pid = int(a.post("/submit", data={"title": "Am I official yet?"}, follow_redirects=False).headers["location"].split("/p/")[1])
+    assert "verified-tick" not in other.get(f"/p/{pid}").text
+    assert "shop_cant_afford" in a.post("/shop/buy/verified", follow_redirects=False).headers["location"]
+    _give("verify_me", 600, "test:verify")
+    assert "shop_bought" in a.post("/shop/buy/verified", follow_redirects=False).headers["location"]
+    assert _bal("verify_me") == 600 + 15 - 500                                         # +15 first-post bonus
+    assert "shop_owned" in a.post("/shop/buy/verified", follow_redirects=False).headers["location"]
+    assert _bal("verify_me") == 115                                                     # no double charge
+    # the tick follows the name around, for every viewer
+    assert "verified-tick" in other.get(f"/p/{pid}").text                              # byline
+    prof = other.get("/u/verify_me").text
+    assert 'class="profile-name">verify_me<span class="verified-tick"' in prof
+    assert "Verified ✓" not in prof.split("badge-case")[1].split("</section>")[0]     # not in the badge case
+    assert "0 / 24" in a.get("/shop").text                                              # not one of the 24
+    assert "Verified ✓" in a.get("/u/verify_me/stats").text                             # treasury line names it
+    # switching world keeps it, and it's still sold (already owned) there
+    a.post("/settings", data={"theme": "pirate"})
+    assert "Verified ✓" in a.get("/shop").text

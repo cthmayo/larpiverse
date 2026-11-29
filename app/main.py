@@ -58,6 +58,7 @@ app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 templates = Jinja2Templates(directory=BASE_DIR / "templates")
 templates.env.filters["linkify"] = links.linkify  # URLs in user text -> safe external links
 templates.env.globals["avatar_url"] = avatars.avatar_url  # per-request; see avatars.bind()
+templates.env.globals["is_verified"] = avatars.is_verified  # shop-bought blue tick (per request)
 
 # Cache-buster for CSS/JS links: changes on every Vercel deploy, so phones don't keep stale styles.
 ASSET_VERSION = (os.getenv("VERCEL_GIT_COMMIT_SHA") or "dev")[:8]
@@ -90,6 +91,7 @@ def render(request: Request, name: str, session: Session, status_code: int = 200
     user = auth.current_user(request, session)
     theme = user.theme if user else DEFAULT_THEME
     avatars.bind(session, theme)
+    avatars.bind_verified(session)
     ctx.update(ui_ctx(theme))
     coin_toast = request.session.pop("coin_toast", None) if user else None
     if user and request.session.get("daily_paid") != coins.today():
@@ -128,7 +130,9 @@ def render_fragment(name: str, theme: str, **ctx) -> str:
     """Render a partial template to an HTML string (for JSON responses such as new chat bubbles)."""
     ctx.update(ui_ctx(theme))
     if "session" in ctx:
-        avatars.bind(ctx.pop("session"), theme)
+        s = ctx.pop("session")
+        avatars.bind(s, theme)
+        avatars.bind_verified(s)
     return templates.get_template(name).render(**ctx)
 
 
@@ -1366,7 +1370,8 @@ def shop_page(request: Request, session: Session = Depends(get_session)):
     return render(request, "shop.html", session, items=badges.for_theme(theme), mine=mine, others=others,
                   total=len(badges.BADGES),
                   msg=msg if msg in ("shop_bought", "shop_cant_afford", "shop_owned", "shop_not_here") else None,
-                  bought=badges.BADGES.get(request.query_params.get("b", "")))
+                  bought=badges.lookup(request.query_params.get("b", "")), verified=badges.VERIFIED,
+                  collected=len(mine - {badges.VERIFIED_ID}))
 
 
 @app.post("/shop/buy/{badge_id}")
@@ -1393,7 +1398,7 @@ def users_search(request: Request, q: str = "", next: str = "/", session: Sessio
         return redirect(f"/friends?q={q[:32]}")
     found = friends.search_users(session, me.id, q)
     rows = [{"user": u, "relation": friends.status(session, me.id, u.id)} for u in found]
-    html = render_fragment("_user_results.html", me.theme, results=rows, q=q.strip(), here=safe_next(next),
+    html = render_fragment("_user_results.html", me.theme, session=session, results=rows, q=q.strip(), here=safe_next(next),
                            themes=THEMES, request=request)
     return JSONResponse({"html": html, "count": len(rows)})
 

@@ -163,14 +163,14 @@ def tx_labels(session: Session, txs: list[CoinTx], viewer_theme: str) -> dict[in
             world = word_theme.get(int(ref_id))
         elif t.reason == "illion" and ref_id.isdigit():
             world = ill_theme.get(int(ref_id))
-        elif t.reason == "badge" and t.detail in badges.BADGES:
-            world = badges.BADGES[t.detail]["theme"]
+        elif t.reason == "badge" and badges.lookup(t.detail):
+            world = badges.lookup(t.detail)["theme"]  # None for Verified (sold everywhere)
         theme = world or viewer_theme
         text, en = ui_text(theme, key), UI_EN[key]
         if t.reason == "word_win":  # word-win labels don't name the game, so prefix it (Piratle: …)
             text, en = f"{ui_text(theme, 'act_words')}: {text}", f"{ui_text(theme, 'act_words')}: {en}"
-        if t.reason == "badge" and t.detail in badges.BADGES:
-            name = badges.BADGES[t.detail]["name"]
+        if t.reason == "badge" and badges.lookup(t.detail):
+            name = badges.lookup(t.detail)["name"]
             text, en = f"{text}: {name}", f"{en}: {name}"
         out[t.id] = {"text": text, "en": en, "world": world}
     return out

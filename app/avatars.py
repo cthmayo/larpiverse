@@ -191,5 +191,25 @@ def avatar_url(user) -> str | None:
     return cache.get(user.id)
 
 
+_verified: ContextVar[tuple | None] = ContextVar("verified_ctx", default=None)
+
+
+def bind_verified(session: Session) -> None:
+    _verified.set((session, None))
+
+
+def is_verified(user) -> bool:
+    """Jinja global: does this user have the (shop-bought) blue tick? One query per page."""
+    ctx = _verified.get()
+    if ctx is None or user is None:
+        return False
+    session, ids = ctx
+    if ids is None:
+        from .badges import verified_ids
+        ids = verified_ids(session)
+        _verified.set((session, ids))
+    return user.id in ids
+
+
 def has_photo(session: Session, uid: int) -> bool:
     return session.get(AvatarSource, uid) is not None
