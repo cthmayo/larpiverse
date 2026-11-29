@@ -584,3 +584,12 @@ body.reels-page .container { flex: 1; min-height: 0; width: 100%; display: flex;
 
 .stats-scope { font: 600 .72rem/1 var(--font-ui); vertical-align: middle; margin-left: 6px; padding: 3px 8px; border-radius: 999px;
   background: rgba(127,127,127,.15); color: var(--muted); letter-spacing: 0; text-transform: none; white-space: nowrap; }
+
+/* Stats: All worlds / per-world filter for the game cards */
+.world-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; scroll-margin-top: 80px; }
+.layout nav.world-filter { margin-left: 0; justify-content: flex-start; }  /* the phone rule for the topbar `nav` must not apply here */
+.wf-chip { display: inline-flex; align-items: center; padding: 5px 11px; border-radius: 999px; font: 600 .85rem/1.2 var(--font-ui);
+  background: var(--card); border: 1px solid var(--border); color: var(--text); text-decoration: none !important; white-space: nowrap; }
+.wf-chip:hover { background: rgba(127,127,127,.15); }
+.wf-chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+@media (max-width: 560px) { .wf-name { display: none; } .wf-chip { padding: 6px 10px; font-size: .95rem; } }

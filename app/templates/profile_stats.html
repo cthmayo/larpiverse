@@ -74,8 +74,17 @@
   {% endif %}
 </section>
 
+{%- set scope = (themes[world].emoji ~ ' ' ~ themes[world].name) if world else ('🌍 ' ~ ui_text('stats_all_worlds')) %}
+<nav class="world-filter" id="games" aria-label="Show game stats for">
+  <a href="/u/{{ owner.username }}/stats#games" class="wf-chip{{ ' on' if not world }}"{% if not world %} aria-current="true"{% endif %}>🌍 All worlds</a>
+  {% for key, t in themes.items() %}
+    <a href="/u/{{ owner.username }}/stats?world={{ key }}#games" class="wf-chip{{ ' on' if world == key }}"
+       title="{{ t.name }}"{% if world == key %} aria-current="true"{% endif %}>{{ t.emoji }}<span class="wf-name"> {{ t.name }}</span></a>
+  {% endfor %}
+</nav>
+
 <section class="card stats-card">
-  <h2>🔤 {{ ui('stats_words_heading') }} <span class="stats-scope">🌍 {{ ui('stats_all_worlds') }}</span></h2>
+  <h2>🔤 {{ ui('stats_words_heading') }} <span class="stats-scope">{{ scope }}</span></h2>
   {% if words.played %}
     <ul class="stat-tiles">
       <li><strong>{{ words.played }}</strong><span>{{ ui('stats_played') }}</span></li>
@@ -96,7 +105,7 @@
 </section>
 
 <section class="card stats-card">
-  <h2>🌟 {{ ui('stats_illion_heading') }} <span class="stats-scope">🌍 {{ ui('stats_all_worlds') }}</span></h2>
+  <h2>🌟 {{ ui('stats_illion_heading') }} <span class="stats-scope">{{ scope }}</span></h2>
   {% if ill.played %}
     <ul class="stat-tiles">
       <li><strong>{{ ill.played }}</strong><span>{{ ui('stats_illion_rounds') }}</span></li>

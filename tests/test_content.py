@@ -176,3 +176,27 @@ def test_thread_shows_new_world_after_switch():
     b.post("/settings", data={"theme": "victorian"})
     conv = b.get("/messages").text.split('href="/messages/')[1].split('"')[0]
     assert "[Victorian] See you at the docks" in b.get(f"/messages/{conv}").text
+
+
+def test_stats_world_filter():
+    from sqlmodel import Session as S
+    from app.db import IllionRound, User, WordGame
+    c = make_client("statfilter", "pirate")
+    with S(engine) as s:
+        uid = s.exec(select(User.id).where(User.username == "statfilter")).one()
+        s.add(WordGame(user_id=uid, theme="pirate", answer="kraken", guesses="kraken", status="won"))
+        s.add(WordGame(user_id=uid, theme="romcom", answer="kisses", guesses="hearts,kisses", status="won"))
+        s.add(WordGame(user_id=uid, theme="romcom", answer="flirty", guesses="a,b,c,d,e,f", status="lost"))
+        s.add(IllionRound(user_id=uid, theme="scifi", prompts="s_planet", status="done", score=420))
+        s.commit()
+    def tiles(page):  # first number in each game card's tile row
+        return [chunk.split("<strong>")[1].split("<")[0] for chunk in page.split('<ul class="stat-tiles">')[1:]]
+    allw = c.get("/u/statfilter/stats").text
+    assert "🌍 All worlds" in allw and 'aria-current="true">🌍 All worlds' in allw
+    assert tiles(allw)[-2:] == ["3", "1"]                                     # 3 word rounds, 1 illion round
+    rom = c.get("/u/statfilter/stats?world=romcom").text
+    assert tiles(rom)[-1] == "2" and "No rarity rounds yet." in rom and "💘 Rom-Com" in rom
+    sci = c.get("/u/statfilter/stats?world=scifi").text
+    games = sci.split('id="games"')[1]                                          # just the two game cards
+    assert "1 / 1" not in games and tiles(games) == ["1"] and "420" in games  # no word rounds there; 1 illion round
+    assert c.get("/u/statfilter/stats?world=nonsense").status_code == 200      # unknown -> all worlds

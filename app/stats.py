@@ -45,10 +45,12 @@ def format_distance(metres: float) -> str:
     return f"{metres:.1f} m"
 
 
-def word_stats(session: Session, user_id: int) -> dict:
-    games = session.exec(select(WordGame).where(WordGame.user_id == user_id,
-                                                WordGame.status.in_(["won", "lost", "abandoned"]))
-                         .order_by(WordGame.finished_at, WordGame.id)).all()
+def word_stats(session: Session, user_id: int, theme: str | None = None) -> dict:
+    """theme=None: every world combined; otherwise only rounds played in that world."""
+    q = select(WordGame).where(WordGame.user_id == user_id, WordGame.status.in_(["won", "lost", "abandoned"]))
+    if theme:
+        q = q.where(WordGame.theme == theme)
+    games = session.exec(q.order_by(WordGame.finished_at, WordGame.id)).all()
     played = len(games)
     won = sum(g.status == "won" for g in games)
     distribution = {n: 0 for n in range(1, 7)}
@@ -73,10 +75,13 @@ def word_stats(session: Session, user_id: int) -> dict:
     }
 
 
-def illion_stats(session: Session, user_id: int) -> dict:
-    """-illion game: finished rounds (done + abandoned mid-way), best/average score, rarest finds."""
-    rounds = session.exec(select(IllionRound).where(IllionRound.user_id == user_id,
-                                                    IllionRound.status.in_(["done", "abandoned"]))).all()
+def illion_stats(session: Session, user_id: int, theme: str | None = None) -> dict:
+    """-illion game: finished rounds (done + abandoned mid-way), best/average score, rarest finds.
+    theme=None: every world combined; otherwise only that world's rounds."""
+    q = select(IllionRound).where(IllionRound.user_id == user_id, IllionRound.status.in_(["done", "abandoned"]))
+    if theme:
+        q = q.where(IllionRound.theme == theme)
+    rounds = session.exec(q).all()
     done = [r.score for r in rounds if r.status == "done"]
     ids = [r.id for r in rounds]
     oneins = 0

@@ -451,8 +451,9 @@ def view_profile(username: str, request: Request, session: Session = Depends(get
 
 
 @app.get("/u/{username}/stats", response_class=HTMLResponse)
-def view_profile_stats(username: str, request: Request, session: Session = Depends(get_session)):
+def view_profile_stats(username: str, request: Request, world: str = "", session: Session = Depends(get_session)):
     owner = find_user(session, username)
+    world = world if is_valid(world) else ""  # "" = all worlds combined
     viewer = auth.current_user(request, session)
     reel = stats.reel_stats(session, owner.id)
     is_owner = viewer is not None and viewer.id == owner.id
@@ -466,7 +467,9 @@ def view_profile_stats(username: str, request: Request, session: Session = Depen
                             "token_on": chain.configured(), "bridge_min": coins.BRIDGE_MIN,
                             "tx": request.query_params.get("tx"), "bridge_msg": request.query_params.get("bridge")},
                   reel=reel, distance=stats.format_distance(reel["metres"]),
-                  words=stats.word_stats(session, owner.id), ill=stats.illion_stats(session, owner.id), all_badges=badges.BADGES)
+                  world=world,
+                  words=stats.word_stats(session, owner.id, world or None),
+                  ill=stats.illion_stats(session, owner.id, world or None), all_badges=badges.BADGES)
 
 
 @app.post("/settings/wallet")
