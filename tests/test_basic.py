@@ -6,6 +6,11 @@ _tmp = tempfile.mkdtemp()
 os.environ["DATABASE_URL"] = f"sqlite:///{_tmp}/test.db"
 os.environ["LLM_API_KEY"] = ""  # use the stub translator (set before .env is loaded,
 os.environ["GEMINI_API_KEY"] = ""  # which never overrides existing vars)
+# Never let tests reach real Cloudflare / R2 / the testnet with the developer's .env keys.
+for _k in ("CF_ACCOUNT_ID", "CF_AI_TOKEN", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET_PUBLIC",
+           "R2_BUCKET_PRIVATE", "R2_PUBLIC_URL", "CF_IMAGE_DAILY_BUDGET", "YOUTUBE_API_KEY",
+           "TESTNET_MINTER_KEY", "LARPIV_TOKEN_ADDRESS"):
+    os.environ[_k] = ""
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

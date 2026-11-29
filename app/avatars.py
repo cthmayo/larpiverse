@@ -3,7 +3,7 @@
 Flow: the user uploads a photo -> images.clean_upload (validate, strip EXIF, 512px WebP) -> saved
 to the PRIVATE bucket -> the uploader's current world is restyled at once; every other world is
 restyled lazily the first time someone views the profile in that world (heal()). Each world
-image costs one Workers AI call, counted against images.DAILY_BUDGET.
+image costs one Workers AI call, counted against images.daily_budget().
 
 Displaying never generates: url_for_user() only returns an image that already exists.
 """

@@ -6,7 +6,8 @@
   (uploaded originals, never public; read back only to make more world versions).
 - Restyling uses FLUX.2 [klein] 4B, which takes a reference image (input_image_0, <=512px), so the
   result keeps the person's likeness. Fallback: SD 1.5 img2img. Both are on Workers AI's free tier
-  (10,000 neurons/day shared), so every generation is counted against DAILY_BUDGET (ApiUsage).
+  (10,000 neurons/day shared; ~200 per portrait), so every generation is counted against
+  daily_budget() (ApiUsage).
 - Tests monkeypatch put/get/delete/restyle: never hit the network in tests.
 """
 
@@ -28,7 +29,18 @@ from .db import ApiUsage
 
 log = logging.getLogger("larpiverse.images")
 
-DAILY_BUDGET = 150            # restyles per UTC day, site-wide (tune once neuron cost is measured)
+# Measured 2026-11-29: one 512px FLUX.2 klein portrait ~= 200 neurons (7 images used 1.42k), so the
+# free 10,000/day covers ~49. Default 45 leaves a margin; override with CF_IMAGE_DAILY_BUDGET (e.g.
+# higher on the Workers Paid plan, where extra neurons are $0.011 per 1,000).
+NEURONS_PER_IMAGE = 200
+DEFAULT_DAILY_BUDGET = 45
+
+
+def daily_budget() -> int:
+    try:
+        return max(0, int(os.getenv("CF_IMAGE_DAILY_BUDGET", DEFAULT_DAILY_BUDGET)))
+    except ValueError:
+        return DEFAULT_DAILY_BUDGET
 KLEIN = "@cf/black-forest-labs/flux-2-klein-4b"
 SD_IMG2IMG = "@cf/runwayml/stable-diffusion-v1-5-img2img"
 SIZE = 512                    # stored + reference image size (klein references must be <=512px)
@@ -67,7 +79,7 @@ def used_today(session: Session) -> int:
 
 
 def budget_left(session: Session) -> bool:
-    return used_today(session) < DAILY_BUDGET
+    return used_today(session) < daily_budget()
 
 
 def spend(session: Session, n: int = 1) -> None:

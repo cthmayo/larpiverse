@@ -141,3 +141,14 @@ def test_r2_signature_shape(monkeypatch):
     assert url == "https://acc123.r2.cloudflarestorage.com/bucket/w/1/1/pirate.webp"
     assert headers["authorization"].startswith("AWS4-HMAC-SHA256 Credential=AKID/")
     assert "/auto/s3/aws4_request" in headers["authorization"]
+
+
+
+def test_daily_budget_default_and_override(monkeypatch):
+    monkeypatch.delenv("CF_IMAGE_DAILY_BUDGET", raising=False)
+    assert images.daily_budget() == 45
+    assert images.daily_budget() * images.NEURONS_PER_IMAGE <= 10_000   # stays inside the free tier
+    monkeypatch.setenv("CF_IMAGE_DAILY_BUDGET", "300")
+    assert images.daily_budget() == 300
+    monkeypatch.setenv("CF_IMAGE_DAILY_BUDGET", "lots")
+    assert images.daily_budget() == 45
