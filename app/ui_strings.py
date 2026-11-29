@@ -115,6 +115,7 @@ UI_EN: dict[str, str] = {
     "stats_reels_heading": 'Reels',
     "stats_reels_watched": 'reels watched',
     "stats_scrolled": 'scrolled',
+    "reason_grant": 'Test grant',
     "stats_words_heading": '____le',
     "stats_all_worlds": 'all worlds',
     "stats_played": 'completed',
@@ -154,7 +155,8 @@ UI_EN: dict[str, str] = {
 PLAIN_KEYS: frozenset[str] = frozenset({"act_feed", "act_reels", "messages", "log_out", "new_post", "edit_profile", "my_profile",
                                        "hot", "new", "top", "log_in", "join", "username", "password",
                                        # Stats headings: the same in every world, since they count every world's games
-                                       "stats_words_heading", "stats_illion_heading", "stats_all_worlds"})
+                                       "stats_words_heading", "stats_illion_heading", "stats_all_worlds",
+                                       "reason_grant"})
 
 # Themed in each world, but with no English hover/long-press tooltip (the game names are names,
 # and 'by' needs no translation).
