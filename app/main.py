@@ -468,6 +468,8 @@ def view_profile_stats(username: str, request: Request, world: str = "", session
                             "tx": request.query_params.get("tx"), "bridge_msg": request.query_params.get("bridge")},
                   reel=reel, distance=stats.format_distance(reel["metres"]),
                   world=world,
+                  # a single world's tab shows that world's own game names (Piratle, Piratillion, …)
+                  world_names={"words": ui_text(world, "act_words"), "illion": ui_text(world, "act_illion")} if world else None,
                   words=stats.word_stats(session, owner.id, world or None),
                   ill=stats.illion_stats(session, owner.id, world or None), all_badges=badges.BADGES)
 

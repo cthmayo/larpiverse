@@ -84,7 +84,7 @@
 </nav>
 
 <section class="card stats-card">
-  <h2>🔤 {{ ui('stats_words_heading') }} <span class="stats-scope">{{ scope }}</span></h2>
+  <h2>🔤 {% if world %}{{ world_names.words }}{% else %}{{ ui('stats_words_heading') }}{% endif %} <span class="stats-scope">{{ scope }}</span></h2>
   {% if words.played %}
     <ul class="stat-tiles">
       <li><strong>{{ words.played }}</strong><span>{{ ui('stats_played') }}</span></li>
@@ -105,7 +105,7 @@
 </section>
 
 <section class="card stats-card">
-  <h2>🌟 {{ ui('stats_illion_heading') }} <span class="stats-scope">{{ scope }}</span></h2>
+  <h2>{% if not world %}🌟 {% elif themes[world].illion_mascot not in world_names.illion %}{{ themes[world].illion_mascot }} {% endif %}{% if world %}{{ world_names.illion }}{% else %}{{ ui('stats_illion_heading') }}{% endif %} <span class="stats-scope">{{ scope }}</span></h2>
   {% if ill.played %}
     <ul class="stat-tiles">
       <li><strong>{{ ill.played }}</strong><span>{{ ui('stats_illion_rounds') }}</span></li>

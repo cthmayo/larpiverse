@@ -199,4 +199,8 @@ def test_stats_world_filter():
     sci = c.get("/u/statfilter/stats?world=scifi").text
     games = sci.split('id="games"')[1]                                          # just the two game cards
     assert "1 / 1" not in games and tiles(games) == ["1"] and "420" in games  # no word rounds there; 1 illion round
+    assert "Crushle" in rom.split('id="games"')[1] and "Crushillion" in rom.split('id="games"')[1]   # that world's names
+    assert "____le" not in rom.split('id="games"')[1]
+    games_all = allw.split('id="games"')[1]
+    assert "____le" in games_all and "____illion" in games_all and "Piratle" not in games_all
     assert c.get("/u/statfilter/stats?world=nonsense").status_code == 200      # unknown -> all worlds
