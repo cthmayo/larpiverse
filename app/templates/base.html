@@ -72,7 +72,6 @@
     <a class="act{{ ' on' if path.startswith('/words') else '' }}" href="/words"><span class="act-icon" aria-hidden="true">🔤</span><span class="act-name">{{ ui('act_words') }}</span></a>
     <a class="act{{ ' on' if path.startswith('/illion') else '' }}" href="/illion"><span class="act-icon" aria-hidden="true">{{ themes[theme].illion_mascot }}</span><span class="act-name">{{ ui('act_illion') }}</span></a>
     <a class="act{{ ' on' if path.startswith('/shop') else '' }}" href="/shop"><span class="act-icon" aria-hidden="true">{{ themes[theme].coin_icon }}</span><span class="act-name">{{ ui('act_shop') }}</span></a>
-    <span class="act soon"><span class="act-icon" aria-hidden="true">🎲</span><span class="act-name">{{ ui('act_soon') }}</span></span>
   </aside>
   <main class="container">
     {% if coin_toast %}
