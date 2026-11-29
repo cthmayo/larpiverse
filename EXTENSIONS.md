@@ -50,8 +50,9 @@ These are on top of the basic version (text posts, login, comments, votes, theme
 - [x] Backfill job: `scripts/backfill.py --theme <key>` rewrites existing posts, comments and bios into a newly added world, in batches with a sleep for rate limits. (A Vercel Cron version could run it automatically.)
 - [ ] Subforums ("guilds" / "crews" / "tribes"), named in each theme.
 - [ ] Usernames shown in each theme (a stable, LLM-generated alias per user per theme).
-- [ ] Notifications for replies.
-- [ ] Editing and deleting posts and comments (re-run the rewrite on edit).
+- [x] Notifications for replies (🔔 in the top bar).
+- [x] Editing and deleting posts and comments (re-runs the rewrite on edit; Reddit-style: no title edits, 3-min grace, locks after 6 months).
+- [x] Post search (original text + your world's version).
 - [ ] Moderation: a content filter before rewriting, and reporting.
 - [ ] Rate limiting per user, plus caching or queueing LLM calls. Fall back to a second provider (e.g. Gemini) when Groq returns 429.
 - [ ] Streaming or async rewriting with optimistic UI (needs a queue on Vercel, e.g. QStash).

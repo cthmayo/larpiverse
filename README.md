@@ -13,6 +13,9 @@ Pick a world when you join: 🚀 Sci-Fi, 🏴‍☠️ Pirate, 🎩 Victorian, �
 - **Rewritten into every world:** one LLM call per post or comment returns every theme. Comments are rewritten with the post (and the parent comment) as context, so names stay consistent across a thread. Only the author can see the original ("Show original").
 - **Self-healing translations:** if a world is missing a translation (a new world, or a failed call), viewing the page fills it in. Authors also get a Retry button.
 - **Links are protected:** URLs are hidden from the LLM and put back afterwards, so they never get "themed" into broken links.
+- **Edit and delete** your posts and comments, Reddit-style: titles are fixed, "edited" is shown after a 3-minute grace, and everything locks after 6 months. Edits are rewritten into every world again, and deleted comments with replies show "[deleted]".
+- **Reply notifications:** a 🔔 in the top bar for replies to your posts and comments.
+- **Search** posts by their original text or your world's version.
 - **Profiles:** a bio rewritten into each world, stats (posts, comments, reputation), recent posts, a **badge case**, a friends list, and a **Stats** tab.
 - **Direct messages:** 1-to-1 chat, rewritten into both people's worlds, with unread badges, read receipts and polling for near-real-time updates. Limited to 8 messages a minute.
 - **Friends:** send, accept, decline, cancel and remove requests (removing asks "are you sure?"). There's a right-hand Friends panel on desktop with suggestions: people you've messaged first, then people in your world.

@@ -1,0 +1,119 @@
+"""Editing/deleting posts and comments, reply notifications, and search."""
+from datetime import datetime, timedelta, timezone
+
+from fastapi.testclient import TestClient
+from sqlmodel import Session, select
+
+from tests.test_basic import make_client
+from app.db import Comment, CommentTranslation, Notification, Post, PostTranslation, engine
+from app.main import app
+
+
+def _post(c, title, body=""):
+    r = c.post("/submit", data={"title": title, "body": body}, follow_redirects=False)
+    return int(r.headers["location"].split("/p/")[1])
+
+
+def _comment(c, pid, body, parent=None):
+    data = {"body": body}
+    if parent:
+        data["parent_id"] = str(parent)
+    r = c.post(f"/p/{pid}/comment", data=data, follow_redirects=False)
+    return int(r.headers["location"].split("#c")[1])
+
+
+def _age(model, item_id, **delta):
+    with Session(engine) as s:
+        row = s.get(model, item_id)
+        row.created_at = datetime.now(timezone.utc) - timedelta(**delta)
+        s.add(row); s.commit()
+
+
+def test_edit_post_rules_and_retranslation():
+    a, b = make_client("ed_author", "pirate"), make_client("ed_other", "scifi")
+    pid = _post(a, "Fixed title", "first text")
+    assert b.get(f"/p/{pid}/edit").status_code == 403
+    assert b.post(f"/p/{pid}/edit", data={"body": "hacked"}).status_code == 403
+    a.post(f"/p/{pid}/edit", data={"body": "second text", "title": "New title?"})
+    page = a.get(f"/p/{pid}").text
+    assert "second text" in page and ">edited<" not in page                # within the 3-minute grace
+    with Session(engine) as s:
+        p = s.get(Post, pid)
+        assert p.original_title == "Fixed title"                            # titles can't change
+        trs = s.exec(select(PostTranslation).where(PostTranslation.post_id == pid)).all()
+        assert trs and all("second text" in t.body for t in trs)           # every world rewritten
+    _age(Post, pid, minutes=10)
+    a.post(f"/p/{pid}/edit", data={"body": "third text"})
+    assert ">edited<" in b.get(f"/p/{pid}").text
+    _age(Post, pid, days=181)                                              # archived, like Reddit
+    assert a.get(f"/p/{pid}/edit").status_code == 403
+    assert a.post(f"/p/{pid}/delete").status_code == 403
+    assert f"/p/{pid}/edit" not in a.get(f"/p/{pid}").text               # links hidden once locked
+
+
+def test_edit_comment():
+    a = make_client("ced_a", "romcom")
+    pid = _post(a, "A post")
+    cid = _comment(a, pid, "old comment")
+    assert make_client("ced_b", "pirate").post(f"/c/{cid}/edit", data={"body": "x"}).status_code == 403
+    assert a.post(f"/c/{cid}/edit", data={"body": ""}).status_code == 400
+    a.post(f"/c/{cid}/edit", data={"body": "new comment"})
+    with Session(engine) as s:
+        assert s.get(Comment, cid).original_body == "new comment"
+        assert all("new comment" in t.body for t in s.exec(select(CommentTranslation).where(CommentTranslation.comment_id == cid)))
+
+
+def test_delete_post_keeps_comments_and_leaves_feed_and_search():
+    a, b = make_client("del_a", "caveman"), make_client("del_b", "caveman")
+    pid = _post(a, "Zebrafinch announcement", "secret body words")
+    _comment(b, pid, "still here comment")
+    assert "Are you sure?" in a.get(f"/p/{pid}/delete").text           # GET only confirms
+    assert "Zebrafinch" in b.get("/search?q=zebrafinch").text
+    a.post(f"/p/{pid}/delete")
+    page = b.get(f"/p/{pid}").text
+    assert "Zebrafinch" in page and "secret body words" not in page and "[deleted]" in page
+    assert "still here comment" in page and "del_a" not in page.split("comments")[0].split("<article")[1]
+    assert f"/p/{pid}\"" not in b.get("/").text
+    assert "Zebrafinch" not in b.get("/search?q=zebrafinch").text
+    assert "Zebrafinch" not in b.get("/u/del_a").text
+
+
+def test_delete_comment_with_and_without_replies():
+    a, b = make_client("dc_a", "fantasy"), make_client("dc_b", "fantasy")
+    pid = _post(a, "Thread")
+    parent = _comment(a, pid, "parent words")
+    _comment(b, pid, "child words", parent=parent)
+    lone = _comment(a, pid, "lonely words")
+    a.post(f"/c/{parent}/delete"); a.post(f"/c/{lone}/delete")
+    page = b.get(f"/p/{pid}").text
+    assert "parent words" not in page and "[deleted]" in page and "child words" in page
+    assert "lonely words" not in page and f'id="c{lone}"' not in page
+
+
+def test_reply_notifications():
+    a, b = make_client("nt_a", "pirate"), make_client("nt_b", "scifi")
+    pid = _post(a, "Notify me")
+    _comment(a, pid, "my own comment")                                   # self: no notification
+    assert a.get("/messages/unread").json()["notifications"] == 0
+    cid = _comment(b, pid, "hello there")                                 # reply to post -> a
+    assert a.get("/messages/unread").json()["notifications"] == 1
+    _comment(a, pid, "thanks!", parent=cid)                               # reply to comment -> b
+    with Session(engine) as s:
+        kinds = {(n.kind, n.user_id) for n in s.exec(select(Notification))}
+    assert any(k == "comment_reply" for k, _ in kinds)
+    page = a.get("/notifications").text
+    assert "nt_b" in page and "replied to your post" in page and f"/p/{pid}#c{cid}" in page
+    assert a.get("/messages/unread").json()["notifications"] == 0        # opening marks them read
+    assert "replied to your comment" in b.get("/notifications").text
+
+
+def test_search_edge_cases():
+    c = make_client("srch", "victorian")
+    _post(c, "100% genuine teapot_collection", "")
+    assert "teapot" in c.get("/search?q=100%25").text
+    assert "1 result" in c.get("/search?q=teapot_").text
+    assert "0 results" in c.get("/search?q=%25%25%25%25zz").text
+    assert "result" not in c.get("/search?q=").text
+    # matches the viewer's world version too (stub tags titles with [Victorian])
+    assert "teapot" in c.get("/search?q=%5BVictorian%5D").text
+    assert TestClient(app).get("/search?q=teapot").status_code == 200    # logged-out works

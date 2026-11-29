@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Delete {{ kind }} · LARPiverse{% endblock %}
+{% block content %}
+<section class="card narrow confirm">
+  <h1>Are you sure?</h1>
+  {% if kind == "post" %}
+    <p>Delete this post? Its title stays, but its text and your name are removed, and it disappears from the feed. Comments on it stay. This can't be undone.</p>
+  {% else %}
+    <p>Delete this comment? It will show as "[deleted]" (or vanish if nobody replied). This can't be undone.</p>
+  {% endif %}
+  <div class="confirm-actions">
+    <form method="post" action="{{ action }}" class="inline"><button class="btn btn-danger">Yes, delete</button></form>
+    <a class="btn btn-ghost" href="{{ back }}">Cancel</a>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Notifications · LARPiverse{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Notifications</h1>
+  {% if items %}
+    <ul class="notif-list">
+      {% for it in items %}
+        <li class="notif{{ ' unread' if it.unread }}">
+          <a href="{{ it.url }}">
+            <span class="notif-head"><strong>{{ it.actor.username if it.actor else 'Someone' }}</strong>
+              {{ 'replied to your comment on' if it.n.kind == 'comment_reply' else 'replied to your post' }}
+              <em>{{ it.post_title }}</em></span>
+            <span class="notif-snippet">{{ it.snippet }}</span>
+            <time class="meta">{{ it.n.created_at.strftime("%d %b %H:%M") }}</time>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="empty">No notifications yet. You'll see replies to your posts and comments here.</p>
+  {% endif %}
+</section>
+{% endblock %}

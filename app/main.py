@@ -21,7 +21,7 @@ from sqlalchemy import func  # noqa: E402
 from sqlmodel import Session, select  # noqa: E402
 from starlette.middleware.sessions import SessionMiddleware  # noqa: E402
 
-from . import auth, badges, chain, coins, dms, friends, illion, lazy, links, llm, reels, stats, wordgame  # noqa: E402
+from . import auth, badges, chain, coins, content, dms, friends, illion, lazy, links, llm, notify, reels, stats, wordgame  # noqa: E402
 from .db import (  # noqa: E402
     DB_IS_EPHEMERAL,
     DB_KIND,
@@ -99,6 +99,7 @@ def render(request: Request, name: str, session: Session, status_code: int = 200
         coin_toast=coin_toast,
         user=user, ephemeral_db=DB_IS_EPHEMERAL,
         unread_total=dms.unread_total(session, user.id) if user else 0,
+        notify_total=notify.unread_count(session, user.id) if user else 0,
         coin_balance=coins.balance(session, user.id) if user else None,
         friends_panel=friends_panel(session, user) if user else None,
         # The theme picker previews every world in its own fonts, so those pages load all of them.
@@ -432,7 +433,8 @@ def view_profile(username: str, request: Request, session: Session = Depends(get
             ((Vote.target_type == "post") & Vote.target_id.in_(post_ids))
             | ((Vote.target_type == "comment") & Vote.target_id.in_(comment_ids)))).one()),
     }
-    recent = session.exec(select(Post).where(Post.author_id == owner.id).order_by(Post.created_at.desc()).limit(10)).all()
+    recent = session.exec(select(Post).where(Post.author_id == owner.id, Post.id.not_in(content.deleted_post_ids(session)))
+                          .order_by(Post.created_at.desc()).limit(10)).all()
     return render(request, "profile.html", session, owner=owner, bio=bio, stats=stats, tab="profile",
                   owner_friends=friends.friends_of(session, owner.id),
                   relation=friends.status(session, viewer.id, owner.id) if viewer else None,
@@ -559,6 +561,8 @@ def build_post_views(session: Session, user: User | None, theme: str, posts: lis
         ).all()
     )
     urls = {r.post_id: r.url for r in session.exec(select(PostLink).where(PostLink.post_id.in_(ids)))}
+    gone = {i for i, st in content.states(session, "post", ids).items() if st.deleted_at}
+    posts = [p for p in posts if p.id not in gone]  # deleted posts never appear in lists
     views = [post_view(p, trs.get(p.id), authors[p.author_id], scores.get(p.id, 0), mine.get(p.id, 0), urls.get(p.id))
              for p in posts]
     for v in views:
@@ -570,7 +574,8 @@ def build_post_views(session: Session, user: User | None, theme: str, posts: lis
 def index(request: Request, sort: str = "hot", session: Session = Depends(get_session)):
     user = auth.current_user(request, session)
     theme = user.theme if user else DEFAULT_THEME
-    posts = session.exec(select(Post).order_by(Post.created_at.desc()).limit(200)).all()
+    posts = session.exec(select(Post).where(Post.id.not_in(content.deleted_post_ids(session)))
+                         .order_by(Post.created_at.desc()).limit(200)).all()
     views = build_post_views(session, user, theme, posts)
     if sort == "top":
         views.sort(key=lambda v: v["score"], reverse=True)
@@ -638,6 +643,12 @@ def view_post(post_id: int, request: Request, sort: str = "top", session: Sessio
                    score_map(session, "post", [post.id]).get(post.id, 0),
                    my_votes(session, user, "post", [post.id]).get(post.id, 0),
                    plink.url if plink else None)
+    pst = content.state(session, "post", post.id)
+    pv["edited"] = bool(pst and pst.edited_at)
+    pv["deleted"] = bool(pst and pst.deleted_at)
+    pv["can_modify"] = content.can_modify(session, user, post, "post")
+    if pv["deleted"]:
+        pv.update(body="", url=None, domain=None)
 
     comments = session.exec(select(Comment).where(Comment.post_id == post.id).order_by(Comment.created_at)).all()
     cids = [c.id for c in comments]
@@ -649,6 +660,8 @@ def view_post(post_id: int, request: Request, sort: str = "top", session: Sessio
     } if cids else {}
     cscores = score_map(session, "comment", cids)
     cmine = my_votes(session, user, "comment", cids)
+    cst = content.states(session, "comment", cids)
+    locked = content.is_locked
     authors = {u.id: u for u in session.exec(select(User).where(User.id.in_({c.author_id for c in comments})))} if comments else {}
 
     nodes = {}
@@ -665,6 +678,10 @@ def view_post(post_id: int, request: Request, sort: str = "top", session: Sessio
             "score": cscores.get(c.id, 0),
             "my_vote": cmine.get(c.id, 0),
             "children": [],
+            "edited": bool(c.id in cst and cst[c.id].edited_at),
+            "deleted": bool(c.id in cst and cst[c.id].deleted_at),
+            "can_modify": bool(user and c.author_id == user.id and not locked(c)
+                               and not (c.id in cst and cst[c.id].deleted_at)),
         }
     roots = []
     for c in comments:
@@ -672,6 +689,14 @@ def view_post(post_id: int, request: Request, sort: str = "top", session: Sessio
             nodes[c.parent_id]["children"].append(nodes[c.id])
         else:
             roots.append(nodes[c.id])
+    def prune(items):  # a deleted comment with no (surviving) replies disappears entirely
+        kept = []
+        for n in items:
+            n["children"] = prune(n["children"])
+            if not (n["deleted"] and not n["children"]):
+                kept.append(n)
+        return kept
+    roots = prune(roots)
     sort = sort if sort in ("top", "new") else "top"
 
     def order(items):  # Reddit-style: top = most votes (older first on ties), new = newest first; replies too
@@ -711,7 +736,145 @@ def add_comment(
     session.commit()
     session.refresh(comment)
     run_comment_translation(session, comment)
+    notify.on_comment(session, comment, post)
     return redirect(f"/p/{post_id}#c{comment.id}")
+
+
+# ---------------------------------------------------------------- edit / delete (app/content.py)
+
+def _own(session: Session, request: Request, model, item_id: int, kind: str):
+    user = require_user(request, session)
+    item = session.get(model, item_id)
+    if item is None:
+        raise HTTPException(status_code=404)
+    if not content.can_modify(session, user, item, kind):
+        raise HTTPException(status_code=403)
+    return user, item
+
+
+@app.get("/p/{post_id}/edit", response_class=HTMLResponse)
+def edit_post_form(post_id: int, request: Request, session: Session = Depends(get_session)):
+    user, post = _own(session, request, Post, post_id, "post")
+    return render(request, "edit.html", session, kind="post", item=post, action=f"/p/{post_id}/edit",
+                  back=f"/p/{post_id}", maxlen=MAX_BODY)
+
+
+@app.post("/p/{post_id}/edit")
+def edit_post(post_id: int, request: Request, body: str = Form(""), session: Session = Depends(get_session)):
+    user, post = _own(session, request, Post, post_id, "post")
+    body = body.strip()
+    if len(body) > MAX_BODY:
+        return render(request, "edit.html", session, status_code=400, kind="post", item=post, body=body,
+                      action=f"/p/{post_id}/edit", back=f"/p/{post_id}", maxlen=MAX_BODY,
+                      error=f"Max {MAX_BODY} characters.")
+    if body != post.original_body:
+        content.edit(session, post, "post", body)
+        run_post_translation(session, post)
+    return redirect(f"/p/{post_id}")
+
+
+@app.get("/c/{comment_id}/edit", response_class=HTMLResponse)
+def edit_comment_form(comment_id: int, request: Request, session: Session = Depends(get_session)):
+    user, c = _own(session, request, Comment, comment_id, "comment")
+    return render(request, "edit.html", session, kind="comment", item=c, action=f"/c/{comment_id}/edit",
+                  back=f"/p/{c.post_id}#c{c.id}", maxlen=MAX_COMMENT)
+
+
+@app.post("/c/{comment_id}/edit")
+def edit_comment(comment_id: int, request: Request, body: str = Form(""), session: Session = Depends(get_session)):
+    user, c = _own(session, request, Comment, comment_id, "comment")
+    body = body.strip()
+    if not body or len(body) > MAX_COMMENT:
+        return render(request, "edit.html", session, status_code=400, kind="comment", item=c, body=body,
+                      action=f"/c/{comment_id}/edit", back=f"/p/{c.post_id}#c{c.id}", maxlen=MAX_COMMENT,
+                      error=f"A comment needs 1–{MAX_COMMENT} characters.")
+    if body != c.original_body:
+        content.edit(session, c, "comment", body)
+        run_comment_translation(session, c)
+    return redirect(f"/p/{c.post_id}#c{c.id}")
+
+
+@app.get("/p/{post_id}/delete", response_class=HTMLResponse)
+def delete_post_confirm(post_id: int, request: Request, session: Session = Depends(get_session)):
+    _own(session, request, Post, post_id, "post")
+    return render(request, "confirm_delete.html", session, kind="post", action=f"/p/{post_id}/delete", back=f"/p/{post_id}")
+
+
+@app.post("/p/{post_id}/delete")
+def delete_post(post_id: int, request: Request, session: Session = Depends(get_session)):
+    user, post = _own(session, request, Post, post_id, "post")
+    content.delete(session, post, "post")
+    return redirect(f"/u/{user.username}")
+
+
+@app.get("/c/{comment_id}/delete", response_class=HTMLResponse)
+def delete_comment_confirm(comment_id: int, request: Request, session: Session = Depends(get_session)):
+    _, c = _own(session, request, Comment, comment_id, "comment")
+    return render(request, "confirm_delete.html", session, kind="comment", action=f"/c/{comment_id}/delete",
+                  back=f"/p/{c.post_id}#c{c.id}")
+
+
+@app.post("/c/{comment_id}/delete")
+def delete_comment(comment_id: int, request: Request, session: Session = Depends(get_session)):
+    _, c = _own(session, request, Comment, comment_id, "comment")
+    content.delete(session, c, "comment")
+    return redirect(f"/p/{c.post_id}")
+
+
+# ---------------------------------------------------------------- notifications + search
+
+@app.get("/notifications", response_class=HTMLResponse)
+def notifications_page(request: Request, session: Session = Depends(get_session)):
+    user = require_user(request, session)
+    rows = notify.recent(session, user.id)
+    pids = list({n.post_id for n in rows})
+    cids = list({n.comment_id for n in rows})
+    users = {u.id: u for u in session.exec(select(User).where(User.id.in_({n.actor_id for n in rows})))} if rows else {}
+    ptr = {r.post_id: r.title for r in session.exec(select(PostTranslation).where(
+        PostTranslation.post_id.in_(pids), PostTranslation.theme == user.theme))} if pids else {}
+    ctr = {r.comment_id: r.body for r in session.exec(select(CommentTranslation).where(
+        CommentTranslation.comment_id.in_(cids), CommentTranslation.theme == user.theme))} if cids else {}
+    posts = {p.id: p for p in session.exec(select(Post).where(Post.id.in_(pids)))} if pids else {}
+    comments = {c.id: c for c in session.exec(select(Comment).where(Comment.id.in_(cids)))} if cids else {}
+    gone = {i for i, st in content.states(session, "comment", cids).items() if st.deleted_at}
+    items = []
+    for n in rows:
+        c, p = comments.get(n.comment_id), posts.get(n.post_id)
+        if c is None or p is None:
+            continue
+        snippet = "[deleted]" if n.comment_id in gone else ctr.get(c.id, c.original_body)
+        items.append({"n": n, "actor": users.get(n.actor_id), "post_title": ptr.get(p.id, p.original_title),
+                      "snippet": snippet[:140] + ("…" if len(snippet) > 140 else ""),
+                      "url": f"/p/{p.id}#c{c.id}", "unread": n.read_at is None})
+    resp = render(request, "notifications.html", session, items=items)
+    notify.mark_all_read(session, user.id)  # after rendering, so this visit still highlights what's new
+    return resp
+
+
+SEARCH_MAX = 30
+
+
+def _like(q: str) -> str:
+    return "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+
+
+@app.get("/search", response_class=HTMLResponse)
+def search(request: Request, q: str = "", session: Session = Depends(get_session)):
+    user = auth.current_user(request, session)
+    theme = user.theme if user else DEFAULT_THEME
+    q = q.strip()[:100]
+    views = []
+    if len(q) >= 2:
+        pat = _like(q)
+        in_world = select(PostTranslation.post_id).where(
+            PostTranslation.theme == theme,
+            PostTranslation.title.ilike(pat, escape="\\") | PostTranslation.body.ilike(pat, escape="\\"))
+        posts = session.exec(select(Post).where(
+            Post.original_title.ilike(pat, escape="\\") | Post.original_body.ilike(pat, escape="\\") | Post.id.in_(in_world),
+            Post.id.not_in(content.deleted_post_ids(session)),
+        ).order_by(Post.created_at.desc()).limit(SEARCH_MAX)).all()
+        views = build_post_views(session, user, theme, posts)
+    return render(request, "search.html", session, q=q, posts=views, searched=len(q) >= 2)
 
 
 @app.post("/p/{post_id}/retry")
@@ -790,7 +953,7 @@ def messages_unread(request: Request, session: Session = Depends(get_session)):
     me = auth.current_user(request, session)
     if me is None:
         return JSONResponse({"count": 0}, status_code=401)
-    return {"count": dms.unread_total(session, me.id)}
+    return {"count": dms.unread_total(session, me.id), "notifications": notify.unread_count(session, me.id)}
 
 
 @app.get("/messages", response_class=HTMLResponse)

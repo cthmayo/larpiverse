@@ -424,14 +424,14 @@ def test_dm_start_send_receive_unread_and_seen():
     assert themes == {"pirate", "caveman"}
 
     # Bob: unread badge + inbox, then reads it in his world.
-    assert bob.get("/messages/unread").json() == {"count": 1}
+    assert bob.get("/messages/unread").json()["count"] == 1
     inbox = bob.get("/messages").text
     assert "dm_alice" in inbox and "inbox-row unread" in inbox and "[Caveman] Ahoy!" in inbox
     assert 'data-unread-badge' in bob.get("/").text
     assert alice.get(f"/messages/{cid}/poll?after=0", headers=FETCH).json()["seen"] is False
     thread = bob.get(f"/messages/{cid}").text
     assert "[Caveman] Ahoy! Fancy punting on Sunday?" in thread and "[Pirate]" not in thread
-    assert bob.get("/messages/unread").json() == {"count": 0}
+    assert bob.get("/messages/unread").json()["count"] == 0
     assert alice.get(f"/messages/{cid}/poll?after=0", headers=FETCH).json()["seen"] is True   # read receipt
 
     # Bob replies via fetch: JSON with the rendered bubble; Alice's poll gets only the new one.

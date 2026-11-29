@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "_macros.html" import post_row %}
+{% block title %}Search · LARPiverse{% endblock %}
+{% block content %}
+<form class="search-page-form" action="/search" method="get" role="search">
+  <input type="search" name="q" value="{{ q }}" placeholder="Search posts" aria-label="Search posts" minlength="2" maxlength="100" autofocus>
+  <button class="btn">Search</button>
+</form>
+{% if searched %}
+  <h1 class="section-heading">{{ posts|length }}{% if posts|length == 30 %}+{% endif %} result{{ '' if posts|length == 1 else 's' }} for “{{ q }}”</h1>
+  {% if posts %}
+    <ul class="feed">{% for p in posts %}{{ post_row(p, user, ui, ui_text, ui_count) }}{% endfor %}</ul>
+  {% else %}
+    <p class="card empty">Nothing found. Try another word (posts are searched in your world's version and the original).</p>
+  {% endif %}
+{% elif q %}
+  <p class="card empty">Type at least 2 characters.</p>
+{% endif %}
+{% endblock %}

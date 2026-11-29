@@ -14,6 +14,9 @@
   <div class="backdrop" aria-hidden="true"></div>
   <header class="topbar">
     <a class="brand" href="/"><span class="brand-name">LARPiverse</span> <span class="theme-badge">{{ themes[theme].emoji }}<span class="badge-name"> {{ themes[theme].name }}</span></span></a>
+    <form class="search-box desktop-only" action="/search" method="get" role="search">
+      <input type="search" name="q" placeholder="🔍 Search posts" aria-label="Search posts" maxlength="100" value="{{ request.query_params.get('q', '') if request and request.url.path == '/search' else '' }}">
+    </form>
     <nav>
       {% if user %}
         <a href="/submit" class="btn">{{ ui('new_post') }}</a>
@@ -24,6 +27,10 @@
           <span class="ui inbox-icon" data-en="Messages">{{ themes[theme].inbox_icon }}</span>
           <span class="badge" data-unread-badge {% if not unread_total %}hidden{% endif %}>{{ unread_total if unread_total < 10 else '9+' }}</span>
         </a>
+        <a href="/notifications" class="inbox-link notif-link" aria-label="Notifications{% if notify_total %} ({{ notify_total }}){% endif %}" title="Notifications">
+          <span class="inbox-icon" aria-hidden="true">🔔</span>
+          <span class="badge" data-notify-badge {% if not notify_total %}hidden{% endif %}>{{ notify_total if notify_total < 10 else '9+' }}</span>
+        </a>
         <a href="/u/{{ user.username }}" class="nav-user desktop-only" aria-label="{{ ui_text('your_profile') }}">{{ user.username }}</a>
         <form method="post" action="/logout" class="inline desktop-only"><button class="link">{{ ui('log_out') }}</button></form>
         <details class="menu mobile-only">
@@ -31,6 +38,8 @@
           <div class="menu-panel">
             <a href="/u/{{ user.username }}">{{ ui('my_profile') }}</a>
             <a href="/messages">{{ ui('messages') }}</a>
+            <a href="/notifications">Notifications{% if notify_total %} <span class="badge">{{ notify_total }}</span>{% endif %}</a>
+            <a href="/search">Search</a>
             <a href="/friends">Friends{% if friends_panel and friends_panel.requests %} <span class="badge">{{ friends_panel.requests|length }}</span>{% endif %}</a>
             <a href="/reels">{{ ui('act_reels') }}</a>
             <a href="/words">{{ ui('act_words') }}</a>

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ kind }} · LARPiverse{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Edit {{ kind }}</h1>
+  {% if kind == "post" %}<p class="meta"><strong>{{ item.original_title }}</strong> (titles can't be changed)</p>{% endif %}
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <form method="post" action="{{ action }}" class="stack translating-form" data-translating="{{ ui_text('translating') }}">
+    <textarea name="body" rows="8" maxlength="{{ maxlen }}" {% if kind == "comment" %}required{% endif %}>{{ body if body is defined else item.original_body }}</textarea>
+    <p class="meta">Saving rewrites it into every world again. Edits more than 3 minutes after posting are marked "edited".</p>
+    <div class="confirm-actions">
+      <button class="btn">Save</button>
+      <a class="btn btn-ghost" href="{{ back }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

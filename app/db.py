@@ -268,6 +268,29 @@ class ReelBonus(SQLModel, table=True):
     paid: int = 0
 
 
+class ContentState(SQLModel, table=True):
+    """Edit/delete state for a post or comment (a separate table: create_all can't add columns
+    to the existing post/comment tables). No row = never edited, not deleted."""
+    __table_args__ = (UniqueConstraint("target_type", "target_id"),)
+    id: Optional[int] = Field(default=None, primary_key=True)
+    target_type: str = Field(max_length=8)  # post | comment
+    target_id: int = Field(index=True)
+    edited_at: Optional[datetime] = None
+    deleted_at: Optional[datetime] = None
+
+
+class Notification(SQLModel, table=True):
+    """Someone replied to your post (post_reply) or to your comment (comment_reply)."""
+    id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True)
+    kind: str = Field(max_length=16)
+    actor_id: int = Field(foreign_key="user.id")
+    post_id: int = Field(foreign_key="post.id")
+    comment_id: int = Field(foreign_key="comment.id")
+    created_at: datetime = Field(default_factory=_utcnow)
+    read_at: Optional[datetime] = Field(default=None, index=True)
+
+
 class Vote(SQLModel, table=True):
     __table_args__ = (UniqueConstraint("user_id", "target_type", "target_id"),)
     id: Optional[int] = Field(default=None, primary_key=True)

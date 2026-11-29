@@ -45,8 +45,11 @@ document.querySelectorAll("textarea[data-counter]").forEach((ta) => {
     try {
       const res = await fetch("/messages/unread", { headers: { "X-Requested-With": "fetch" } });
       if (!res.ok) return;
-      const { count } = await res.json();
+      const { count, notifications } = await res.json();
       badges.forEach((b) => { b.hidden = !count; b.textContent = count > 9 ? "9+" : String(count); });
+      document.querySelectorAll("[data-notify-badge]").forEach((b) => {
+        b.hidden = !notifications; b.textContent = notifications > 9 ? "9+" : String(notifications || 0);
+      });
     } catch (_) { /* offline */ }
   }
   setInterval(refresh, 30000);
