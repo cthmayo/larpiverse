@@ -15,15 +15,18 @@ Pick a world when you join: 🚀 Sci-Fi, 🏴‍☠️ Pirate, 🎩 Victorian, �
 - **Links are protected:** URLs are hidden from the LLM and put back afterwards, so they never get "themed" into broken links.
 - **Edit and delete** your posts and comments, Reddit-style: titles are fixed, "edited" is shown after a 3-minute grace, and everything locks after 6 months. Edits are rewritten into every world again, and deleted comments with replies show "[deleted]".
 - **Reply notifications:** a 🔔 in the top bar for replies to your posts and comments.
-- **Search** posts by their original text or your world's version.
+- **Search** posts from the box in the top bar (☰ → Search on phones). It matches the original text and your world's version.
 - **Profiles:** a bio rewritten into each world, stats (posts, comments, reputation), recent posts, a **badge case**, a friends list, and a **Stats** tab.
 - **Direct messages:** 1-to-1 chat, rewritten into both people's worlds (and into your new world if you switch, in both the inbox and the conversation), with unread badges, read receipts and polling for near-real-time updates. Limited to 8 messages a minute.
-- **Friends:** send, accept, decline, cancel and remove requests (removing asks "are you sure?"). There's a right-hand Friends panel on desktop with suggestions (people you've messaged first, then people in your world) and an account search that shows the top 8 matches as you type.
+- **Friends:** send, accept, decline, cancel and remove requests (removing asks "are you sure?"). There's a right-hand Friends panel on desktop (the Friends page on phones) with:
+  - an **account search** that shows the top 8 matches as you type (exact name first, then names starting with what you typed)
+  - suggestions: people you've messaged first, then people in your world
 
 ### Each world's look
 - Every world has its own skin: palette, fonts, a background, and animated details (stars, hearts, sea, parchment, a stone tablet…).
 - Interface words are themed too ("hollers", "scrawled by"…). Hovering, or long-pressing on a phone, shows the English. Core navigation (Feed, Messages, Log in, + New post, …) is plain English everywhere.
-- Mobile-friendly at 360px and up, with a ☰ menu and an activities chip row.
+- Each world has its own **browser-tab icon** (☠️ 🚀 🎩 🐉 🦴 💘), which is also used when you add the site to a phone's home screen.
+- Mobile-friendly at 360px and up, with a ☰ menu and an activities chip row. On desktop the top bar stays on one row.
 
 ### Activities
 - **Reels:** a themed YouTube Shorts feed per world (sea shanties, space footage, Victorian costume…) with snap-scroll, autoplay muted, and reporting.
@@ -31,10 +34,13 @@ Pick a world when you join: 🚀 Sci-Fi, 🏴‍☠️ Pirate, 🎩 Victorian, �
 - **Rarity game** (Piratillion, Spacillion, Teacupillion, Dragonillion, Rockillion, Crushillion): 7 themed prompts, 25 seconds each; name the *rarest* correct answer you can.
   - Rarer correct answers score more: Common 10 → One-in-an-illion 100.
   - A wrong answer shakes the box and says "No echo", and you can try again until time runs out.
+  - After each prompt you only see your own result, so other answers aren't given away.
   - Answers not in the curated lists are judged by the AI, and the verdict is saved.
   - Once enough people have played, rarity comes from how often players actually give each answer.
   - An animated world mascot (🐙 🚀 🎈 🐉 🦣 💘) travels further as you score.
-- **Stats tab:** Reels watched and distance scrolled, word-game record, rarity-game best and average scores, and your treasury.
+- **Stats tab:** Reels watched and distance scrolled, the word-game record (played, win %, streaks, guess distribution), rarity-game rounds and best/average score, and your treasury.
+  - The game cards have a world bar: **🌍 All worlds** (headed ____le / ____illion) adds up every world, and picking a world shows just that world's games under its own names (e.g. Dragonle / Dragonillion).
+  - Reels and the treasury are always totals across all worlds.
 
 ### $LARPIV coin, shop and badges
 - **$LARPIV** is an in-app coin with no cash value, shown in each world's currency (doubloons, credits, shillings, gold crowns, shiny rocks, kisses).
@@ -49,8 +55,11 @@ Pick a world when you join: 🚀 Sci-Fi, 🏴‍☠️ Pirate, 🎩 Victorian, �
   | Reels | 1 per metre scrolled, up to 30 a day |
 
   Games are capped at 150 coins a day.
-- **Shop:** each world's shop (Ye Olde Trading Post, Supply Depot, The Emporium, Bazaar of Wonders, Trade Rock, Gift Shop) sells 4 unique badges, so collecting all 24 means visiting other worlds. Owned badges go in your profile's badge case.
-- **Testnet token:** link a wallet and send any amount of your coins to it as a real ERC-20 on the **Base Sepolia testnet**. These are test tokens and worthless by design. [Token contract](https://sepolia.basescan.org/address/0xa698bf09cD32f22219191bdd78010376b505DfBC).
+- **Shop:** each world's shop (Ye Olde Trading Post, Supply Depot, The Emporium, Bazaar of Wonders, Trade Rock, Gift Shop) sells 4 badges.
+  - Every badge is unique and looks the same in every world, so collecting all 24 means switching world and visiting the other shops. Each shop also lists the other worlds' badges and shows your "n / 24" progress.
+  - Owned badges go in your profile's badge case, with their names underneath. Hover or long-press a badge to see its name and home world.
+- **Treasury:** recent coin activity on the Stats tab. Each line is labelled in the world where it was earned or spent, e.g. "🐉 Dragonillion flight" or "🏴‍☠️ Piratle: Cracked a chest", so you can see which game paid what. Bonuses use your current world.
+- **Testnet token:** link a wallet in Edit Profile, then send any amount of your coins (at least 10) to it as a real ERC-20 on the **Base Sepolia testnet**. These are test tokens and worthless by design. Sends link to the transaction on the explorer. [Token contract](https://sepolia.basescan.org/address/0xa698bf09cD32f22219191bdd78010376b505DfBC).
 
 ## APIs and services
 
@@ -88,4 +97,4 @@ Every third-party import must be listed in `requirements.txt`, because Vercel in
 ## Tech
 FastAPI · Jinja2 (server-rendered) · vanilla JS · SQLModel (SQLite / Postgres) · Groq + Gemini via the OpenAI-compatible API · YouTube Data API · web3.py on Base Sepolia · Vercel.
 
-Credits for fonts, background paintings, the word list and badge icons (game-icons.net, CC BY 3.0) are in [CREDITS.md](CREDITS.md). See [CLAUDE.md](CLAUDE.md) for architecture and [EXTENSIONS.md](EXTENSIONS.md) for the roadmap.
+Credits for fonts, background paintings, the word list, badge icons (game-icons.net, CC BY 3.0) and tab icons (Microsoft Fluent Emoji, MIT) are in [CREDITS.md](CREDITS.md). Regenerate the tab icons with `python scripts/make_favicons.py` (dev-only; needs Pillow and Windows' emoji font). See [CLAUDE.md](CLAUDE.md) for architecture and [EXTENSIONS.md](EXTENSIONS.md) for the roadmap.
