@@ -578,3 +578,6 @@ body.reels-page .container { flex: 1; min-height: 0; width: 100%; display: flex;
   .topbar nav { flex: none; flex-wrap: nowrap; white-space: nowrap; }
   .nav-user { display: inline-block; vertical-align: middle; max-width: 12em; overflow: hidden; text-overflow: ellipsis; }
 }
+
+.fp-search input[type=search] { width: 100%; padding: 7px 10px; border-radius: 999px; font-size: .9rem; box-sizing: border-box; }
+.fp-results:not(:empty) { margin-top: 10px; }

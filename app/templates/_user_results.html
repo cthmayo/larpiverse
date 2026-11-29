@@ -1,0 +1,13 @@
+{#- Account-search results (friends panel and /friends?q=). -#}
+{% from "_macros.html" import user_chip, friend_button %}
+{% if q %}
+  {% if results %}
+    <ul class="fp-list">
+      {% for r in results %}
+        <li>{{ user_chip(r.user, themes) }}<div class="fp-actions">{{ friend_button(r.user, r.relation, here) }}</div></li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="fp-empty">No accounts match “{{ q }}”.</p>
+  {% endif %}
+{% endif %}

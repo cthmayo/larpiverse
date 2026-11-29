@@ -1,7 +1,7 @@
 """Friends: requests, accept/decline/cancel, remove, and suggestions (DM partners first, then
 people in the same world)."""
 
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 from sqlmodel import Session, select
 
 from .db import Conversation, Friendship, Message, User
@@ -78,6 +78,23 @@ def incoming(session: Session, me: int) -> list[User]:
     rows = session.exec(select(Friendship).where(or_(Friendship.user_a_id == me, Friendship.user_b_id == me),
                                                  Friendship.status == "pending", Friendship.requester_id != me)).all()
     return _others(session, me, rows)
+
+
+SEARCH_K = 8  # results shown for an account search
+
+
+def search_users(session: Session, me_id: int | None, q: str, k: int = SEARCH_K) -> list[User]:
+    """Accounts whose username contains q (case-insensitive): exact match first, then names that
+    start with q, then the rest, shortest first. Excludes you."""
+    q = q.strip().lower()[:32]
+    if not q:
+        return []
+    pat = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+    rows = session.exec(select(User).where(func.lower(User.username).like(pat, escape="\\"))
+                        .limit(200)).all()
+    rows = [u for u in rows if u.id != me_id]
+    rows.sort(key=lambda u: (u.username.lower() != q, not u.username.lower().startswith(q), len(u.username), u.username.lower()))
+    return rows[:k]
 
 
 def suggestions(session: Session, me: User, limit: int = 6) -> list[dict]:

@@ -113,7 +113,7 @@ def test_search_edge_cases():
     assert "teapot" in c.get("/search?q=100%25").text
     assert "1 result" in c.get("/search?q=teapot_").text
     assert "0 results" in c.get("/search?q=%25%25%25%25zz").text
-    assert "result" not in c.get("/search?q=").text
+    assert "results for" not in c.get("/search?q=").text
     # matches the viewer's world version too (stub tags titles with [Victorian])
     assert "teapot" in c.get("/search?q=%5BVictorian%5D").text
     assert TestClient(app).get("/search?q=teapot").status_code == 200    # logged-out works
@@ -129,3 +129,50 @@ def test_each_world_has_its_own_tab_icon():
     assert "favicons/pirate.png" in page and "favicons/pirate-180.png" in page
     r = TestClient(app).get("/favicon.ico")
     assert r.status_code == 200 and r.headers["content-type"] == "image/png"
+
+
+FETCH = {"X-Requested-With": "fetch"}
+
+
+def test_account_search_top_k_ordering_and_buttons():
+    me = make_client("finder", "pirate")
+    for n in ("qzannabel", "qzanna", "joqzanna", "bob_qzanna"):
+        make_client(n, "scifi")
+    for i in range(10):
+        make_client(f"qzanna_fan{i}", "romcom")
+    r = me.get("/users/search?q=QZANNA&next=/", headers=FETCH).json()
+    html = r["html"]
+    assert r["count"] == 8                                                      # top k
+    names = [chunk.split("</span>")[0] for chunk in html.split('class="friend-name">')[1:]]
+    assert names[0] == "qzanna" and names[1] == "qzannabel"                    # exact, then prefix (shortest first)
+    assert "+ Add friend" in html
+    assert me.get("/users/search?q=finder", headers=FETCH).json()["count"] == 0  # never yourself
+    assert me.get("/users/search?q=%25", headers=FETCH).json()["count"] == 0     # % is literal
+    assert "qzannabel" in me.get("/friends?q=qzanna").text                     # no-JS fallback
+    assert 'data-user-search' in me.get("/").text                              # box in the panel
+
+
+def test_inbox_preview_backfilled_after_switching_world(monkeypatch):
+    from app import llm
+    alice, bob = make_client("pv_alice", "pirate"), make_client("pv_bobby", "scifi")
+    alice.post("/messages/with/pv_bobby", data={"body": "Fancy a coffee?"})
+    bob.post("/settings", data={"theme": "romcom"})                           # bob switches world
+    calls = []
+    real = llm.translate_previews_batch
+    def spy(items, theme):
+        calls.append((theme, [t for _, t in items]))
+        return real(items, theme)
+    monkeypatch.setattr(llm, "translate_previews_batch", spy)
+    inbox = bob.get("/messages").text
+    assert calls == [("romcom", ["Fancy a coffee?"])]
+    assert "[Rom-Com] Fancy a coffee?" in inbox                                # stub tags the new world
+    bob.get("/messages")
+    assert len(calls) == 1                                                     # cached, no second call
+
+
+def test_thread_shows_new_world_after_switch():
+    a, b = make_client("pv_ann", "pirate"), make_client("pv_ben", "scifi")
+    a.post("/messages/with/pv_ben", data={"body": "See you at the docks"})
+    b.post("/settings", data={"theme": "victorian"})
+    conv = b.get("/messages").text.split('href="/messages/')[1].split('"')[0]
+    assert "[Victorian] See you at the docks" in b.get(f"/messages/{conv}").text

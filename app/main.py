@@ -1258,13 +1258,33 @@ def shop_buy(badge_id: str, request: Request, session: Session = Depends(get_ses
     return redirect(f"/shop?msg=shop_bought&b={badge_id}")
 
 
+# ---------------------------------------------------------------- account search (friends panel)
+
+@app.get("/users/search")
+def users_search(request: Request, q: str = "", next: str = "/", session: Session = Depends(get_session)):
+    """Top-k accounts matching q. fetch callers get {"html": ...}; plain browsers get /friends?q=."""
+    me = auth.current_user(request, session)
+    if me is None:
+        return JSONResponse({"html": ""}, status_code=401) if wants_json(request) else redirect("/login")
+    if not wants_json(request):
+        return redirect(f"/friends?q={q[:32]}")
+    found = friends.search_users(session, me.id, q)
+    rows = [{"user": u, "relation": friends.status(session, me.id, u.id)} for u in found]
+    html = render_fragment("_user_results.html", me.theme, results=rows, q=q.strip(), here=safe_next(next),
+                           themes=THEMES, request=request)
+    return JSONResponse({"html": html, "count": len(rows)})
+
+
 # ---------------------------------------------------------------- friends
 
 @app.get("/friends", response_class=HTMLResponse)
-def friends_page(request: Request, session: Session = Depends(get_session)):
-    if auth.current_user(request, session) is None:
+def friends_page(request: Request, q: str = "", session: Session = Depends(get_session)):
+    me = auth.current_user(request, session)
+    if me is None:
         return redirect("/login")
-    return render(request, "friends.html", session)
+    q = q.strip()[:32]
+    results = [{"user": u, "relation": friends.status(session, me.id, u.id)} for u in friends.search_users(session, me.id, q)]
+    return render(request, "friends.html", session, user_search_q=q, results=results, q=q)
 
 
 def _friend_action(request: Request, session: Session, username: str, action, nxt: str):

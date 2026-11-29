@@ -23,6 +23,16 @@
     <p class="fp-empty">No friends yet. Add someone below!</p>
   {% endif %}
 </section>
+<section class="fp-section fp-search">
+  <form action="/users/search" method="get" role="search" data-user-search>
+    <input type="search" name="q" placeholder="🔍 Find people" aria-label="Search accounts" maxlength="32" autocomplete="off"
+           value="{{ user_search_q or '' }}">
+    <input type="hidden" name="next" value="{{ here }}">
+  </form>
+  <div class="fp-results" data-user-results aria-live="polite">
+    {%- if user_search_q is defined and user_search_q %}{% include "_user_results.html" %}{% endif -%}
+  </div>
+</section>
 <section class="fp-section">
   <h3 class="fp-heading">Suggested Friends</h3>
   {% if friends_panel.suggested %}

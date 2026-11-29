@@ -295,6 +295,16 @@ def translate_messages_batch(items: list[tuple[int, str]], theme: str) -> dict[i
     )
 
 
+def translate_previews_batch(items: list[tuple[int, str]], theme: str) -> dict[int, str]:
+    """Inbox backfill: the newest message of SEVERAL different conversations, into ONE theme."""
+    return _batch_rewrite(
+        items, theme,
+        "Rewrite each of these private chat messages into the theme",
+        "Each is the latest message of a DIFFERENT conversation: rewrite each one on its own, "
+        "keeping its meaning and tone.",
+    )
+
+
 def translate_comments_batch(items: list[tuple[int, str]], theme: str, post_title: str, post_body: str) -> dict[int, str]:
     """Backfill: rewrite several existing comments (id, text) on one post into ONE theme in one call.
     `post_title`/`post_body` are the post as already rewritten in that theme (for name consistency)."""

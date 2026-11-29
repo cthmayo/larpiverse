@@ -56,6 +56,26 @@ document.querySelectorAll("textarea[data-counter]").forEach((ta) => {
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
 })();
 
+// ---- Account search in the Friends panel: live top-k results as you type ----
+document.querySelectorAll("[data-user-search]").forEach((form) => {
+  const input = form.querySelector("input[name=q]");
+  const out = form.parentElement.querySelector("[data-user-results]");
+  let timer = null, seq = 0;
+  async function run() {
+    const q = input.value.trim();
+    const mine = ++seq;
+    if (!q) { out.innerHTML = ""; return; }
+    try {
+      const params = new URLSearchParams({ q, next: location.pathname });
+      const res = await fetch("/users/search?" + params, { headers: { "X-Requested-With": "fetch" } });
+      if (!res.ok || mine !== seq) return;          // a newer keystroke won
+      out.innerHTML = (await res.json()).html;      // server-rendered and escaped
+    } catch (_) { /* offline */ }
+  }
+  input.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(run, 200); });
+  form.addEventListener("submit", (e) => { e.preventDefault(); clearTimeout(timer); run(); });
+});
+
 // ---- Mobile ☰ menu: close when tapping anywhere else ----
 document.addEventListener("click", (e) => {
   document.querySelectorAll("details.menu[open]").forEach((m) => {

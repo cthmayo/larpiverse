@@ -196,6 +196,27 @@ def backfill(session: Session, msgs: list[Message], theme: str) -> None:
         session.rollback()
 
 
+INBOX_BUDGET = 6.0  # seconds: the inbox page must stay well inside the host time limit
+
+
+def backfill_previews(session: Session, msgs: list[Message], theme: str) -> None:
+    """Inbox: give each conversation's newest message a version in the viewer's world (they may
+    have switched world since it arrived). One batched call; on failure the original is shown."""
+    have = _translations(session, [m.id for m in msgs], theme)
+    missing = [m for m in msgs if m.id not in have][:BACKFILL_MAX]
+    if not missing:
+        return
+    try:
+        with llm.budget_cap(INBOX_BUDGET):
+            out = llm.translate_previews_batch([(m.id, m.original_body) for m in missing], theme)
+        for mid, text in out.items():
+            session.add(MessageTranslation(message_id=mid, theme=theme, body=text))
+        session.commit()
+    except Exception as e:  # noqa: BLE001 - translation failure or a concurrent insert: show originals
+        log.warning("inbox backfill of %d previews into %s failed: %s", len(missing), theme, e)
+        session.rollback()
+
+
 # ---------------------------------------------------------------- views
 
 def fetch_messages(session: Session, conv_id: int, before: int | None = None, after: int | None = None,
@@ -241,6 +262,7 @@ def inbox_rows(session: Session, me: User, theme: str) -> list[dict]:
                                  .where(Message.conversation_id.in_([c.id for c in convs]))
                                  .group_by(Message.conversation_id)).all())
     last_msgs = {m.id: m for m in session.exec(select(Message).where(Message.id.in_(list(last_ids.values()))))} if last_ids else {}
+    backfill_previews(session, sorted(last_msgs.values(), key=lambda m: -m.id), theme)
     trs = _translations(session, list(last_msgs), theme)
     rows = []
     for c in convs:

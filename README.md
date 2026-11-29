@@ -17,8 +17,8 @@ Pick a world when you join: 🚀 Sci-Fi, 🏴‍☠️ Pirate, 🎩 Victorian, �
 - **Reply notifications:** a 🔔 in the top bar for replies to your posts and comments.
 - **Search** posts by their original text or your world's version.
 - **Profiles:** a bio rewritten into each world, stats (posts, comments, reputation), recent posts, a **badge case**, a friends list, and a **Stats** tab.
-- **Direct messages:** 1-to-1 chat, rewritten into both people's worlds, with unread badges, read receipts and polling for near-real-time updates. Limited to 8 messages a minute.
-- **Friends:** send, accept, decline, cancel and remove requests (removing asks "are you sure?"). There's a right-hand Friends panel on desktop with suggestions: people you've messaged first, then people in your world.
+- **Direct messages:** 1-to-1 chat, rewritten into both people's worlds (and into your new world if you switch, in both the inbox and the conversation), with unread badges, read receipts and polling for near-real-time updates. Limited to 8 messages a minute.
+- **Friends:** send, accept, decline, cancel and remove requests (removing asks "are you sure?"). There's a right-hand Friends panel on desktop with suggestions (people you've messaged first, then people in your world) and an account search that shows the top 8 matches as you type.
 
 ### Each world's look
 - Every world has its own skin: palette, fonts, a background, and animated details (stars, hearts, sea, parchment, a stone tablet…).
