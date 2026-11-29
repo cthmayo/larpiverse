@@ -20,6 +20,7 @@ Pick a world when you join: 🚀 Sci-Fi, 🏴‍☠️ Pirate, 🎩 Victorian, �
 - **Image posts, repainted per world:** attach a picture to a post and each world re-imagines it (a sailing boat becomes a starship, a galleon or a Victorian steamer). Readers only see the repainted versions; the author can still view the original. Any reader can report an image, which hides it at once.
 - **Profiles:** a bio rewritten into each world, stats (posts, comments, reputation), recent posts, a **badge case**, a friends list, and a **Stats** tab.
 - **Direct messages:** 1-to-1 chat, rewritten into both people's worlds (and into your new world if you switch, in both the inbox and the conversation), with unread badges, read receipts and polling for near-real-time updates. Limited to 8 messages a minute.
+- **Pokes:** poke your friends, Facebook-style. Once you've poked someone you have to wait for them to poke back. The Pokes page shows who's poked you, who you're waiting on, and the running count with each friend, and the sidebar badge counts pokes waiting for you.
 - **Friends:** send, accept, decline, cancel and remove requests (removing asks "are you sure?"). There's a right-hand Friends panel on desktop (the Friends page on phones) with:
   - an **account search** that shows the top 8 matches as you type (exact name first, then names starting with what you typed)
   - suggestions: people you've messaged first, then people in your world

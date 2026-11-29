@@ -22,7 +22,7 @@ from sqlalchemy import func  # noqa: E402
 from sqlmodel import Session, select  # noqa: E402
 from starlette.middleware.sessions import SessionMiddleware  # noqa: E402
 
-from . import auth, avatars, badges, chain, coins, content, images, postimages, dms, friends, illion, lazy, links, llm, notify, reels, stats, wordgame  # noqa: E402
+from . import auth, avatars, badges, chain, coins, content, images, pokes, postimages, dms, friends, illion, lazy, links, llm, notify, reels, stats, wordgame  # noqa: E402
 from .db import (  # noqa: E402
     DB_IS_EPHEMERAL,
     DB_KIND,
@@ -105,6 +105,7 @@ def render(request: Request, name: str, session: Session, status_code: int = 200
         notify_total=notify.unread_count(session, user.id) if user else 0,
         coin_balance=coins.balance(session, user.id) if user else None,
         friends_panel=friends_panel(session, user) if user else None,
+        pokes_pending=pokes.pending_count(session, user.id) if user else 0,
         # The theme picker previews every world in its own fonts, so those pages load all of them.
         fonts_url=fonts_url(THEMES if ctx.get("all_fonts") else [theme]),
         asset_v=ASSET_VERSION,
@@ -490,7 +491,8 @@ def view_profile(username: str, request: Request, session: Session = Depends(get
                   posts=build_post_views(session, viewer, theme, recent),
                   is_owner=viewer is not None and viewer.id == owner.id,
                   owner_badges=badges.owned(session, owner.id), badge_total=len(badges.BADGES),
-                  owner_has_photo=avatars.has_photo(session, owner.id))
+                  owner_has_photo=avatars.has_photo(session, owner.id),
+                  **_poke_state(session, viewer, owner))
 
 
 @app.get("/u/{username}/stats", response_class=HTMLResponse)
@@ -1382,6 +1384,41 @@ def users_search(request: Request, q: str = "", next: str = "/", session: Sessio
     html = render_fragment("_user_results.html", me.theme, results=rows, q=q.strip(), here=safe_next(next),
                            themes=THEMES, request=request)
     return JSONResponse({"html": html, "count": len(rows)})
+
+
+# ---------------------------------------------------------------- pokes
+
+def _poke_state(session: Session, viewer, owner) -> dict:
+    if viewer is None or viewer.id == owner.id:
+        return {"poke_state": None, "poke_back": False}
+    r = pokes.row(session, viewer.id, owner.id)
+    return {"poke_state": "can" if pokes.can_poke(r, viewer.id) else "wait",
+            "poke_back": r is not None and r.last_poker_id == owner.id}
+
+
+POKE_MESSAGES = {"wait": "You poked them last. Wait for them to poke you back!",
+                 "not_friends": "You can only poke friends.", "self": "You can't poke yourself."}
+
+
+@app.get("/pokes", response_class=HTMLResponse)
+def pokes_page(request: Request, session: Session = Depends(get_session)):
+    user = require_user(request, session)
+    msg = request.query_params.get("msg")
+    return render(request, "pokes.html", session, data=pokes.overview(session, user.id),
+                  poked=request.query_params.get("poked"), msg=POKE_MESSAGES.get(msg))
+
+
+@app.post("/pokes/{username}")
+def poke_user(username: str, request: Request, next: str = Form("/pokes"), session: Session = Depends(get_session)):
+    user = require_user(request, session)
+    other = find_user(session, username)
+    back = safe_next(next, "/pokes")
+    sep = "&" if "?" in back else "?"
+    try:
+        pokes.poke(session, user.id, other.id)
+    except pokes.PokeError as e:
+        return redirect(f"{back}{sep}msg={e.code}")
+    return redirect(f"{back}{sep}poked={other.username}")
 
 
 # ---------------------------------------------------------------- friends

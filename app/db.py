@@ -332,6 +332,18 @@ class PostImageWorld(SQLModel, table=True):
     created_at: datetime = Field(default_factory=_utcnow)
 
 
+class Poke(SQLModel, table=True):
+    """Facebook-style pokes between two friends: one row per pair (user_a_id < user_b_id).
+    last_poker_id poked most recently; the other person must poke back before they can poke again."""
+    __table_args__ = (UniqueConstraint("user_a_id", "user_b_id"),)
+    id: Optional[int] = Field(default=None, primary_key=True)
+    user_a_id: int = Field(foreign_key="user.id", index=True)
+    user_b_id: int = Field(foreign_key="user.id", index=True)
+    last_poker_id: int = Field(foreign_key="user.id", index=True)
+    count: int = 0                      # total pokes exchanged, both directions
+    updated_at: datetime = Field(default_factory=_utcnow)
+
+
 class Vote(SQLModel, table=True):
     __table_args__ = (UniqueConstraint("user_id", "target_type", "target_id"),)
     id: Optional[int] = Field(default=None, primary_key=True)

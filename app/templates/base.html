@@ -43,6 +43,7 @@
             <a href="/notifications">Notifications{% if notify_total %} <span class="badge">{{ notify_total }}</span>{% endif %}</a>
             <a href="/search">Search</a>
             <a href="/friends">Friends{% if friends_panel and friends_panel.requests %} <span class="badge">{{ friends_panel.requests|length }}</span>{% endif %}</a>
+            <a href="/pokes">Pokes{% if pokes_pending %} <span class="badge">{{ pokes_pending }}</span>{% endif %}</a>
             <a href="/reels">{{ ui('act_reels') }}</a>
             <a href="/words">{{ ui('act_words') }}</a>
             <a href="/illion">{{ ui('act_illion') }}</a>
@@ -67,6 +68,7 @@
     {% endif %}
     {% if user %}
     <a class="act act-friends{{ ' on' if path.startswith('/friends') else '' }}" href="/friends"><span class="act-icon" aria-hidden="true">👥</span><span class="act-name">Friends</span>{% if friends_panel and friends_panel.requests %}<span class="badge">{{ friends_panel.requests|length }}</span>{% endif %}</a>
+    <a class="act{{ ' on' if path.startswith('/pokes') else '' }}" href="/pokes"><span class="act-icon" aria-hidden="true">👉</span><span class="act-name">Pokes</span>{% if pokes_pending %}<span class="badge">{{ pokes_pending if pokes_pending < 10 else '9+' }}</span>{% endif %}</a>
     {% endif %}
     <a class="act{{ ' on' if path.startswith('/reels') else '' }}" href="/reels"><span class="act-icon" aria-hidden="true">🎬</span><span class="act-name">{{ ui('act_reels') }}</span></a>
     <a class="act{{ ' on' if path.startswith('/words') else '' }}" href="/words"><span class="act-icon" aria-hidden="true">🔤</span><span class="act-name">{{ ui('act_words') }}</span></a>

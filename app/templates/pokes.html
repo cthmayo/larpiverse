@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_macros.html" import user_chip %}
+{% block title %}Pokes · LARPiverse{% endblock %}
+{% macro poke_list(items, mode) -%}
+  <ul class="poke-list">
+    {% for it in items %}
+      <li class="poke-item">
+        {{ user_chip(it.user, themes) }}
+        <span class="poke-count" title="Pokes exchanged">👉 {{ it.count }}</span>
+        {% if mode == "back" %}
+          <form method="post" action="/pokes/{{ it.user.username }}" class="inline"><button class="btn btn-sm">Poke back</button></form>
+        {% elif mode == "new" %}
+          <form method="post" action="/pokes/{{ it.user.username }}" class="inline"><button class="btn btn-sm">Poke</button></form>
+        {% else %}
+          <span class="poke-wait" title="They need to poke you back first">Waiting…</span>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+{%- endmacro %}
+{% block content %}
+<section class="card pokes">
+  <h1>👉 Pokes</h1>
+  <p class="meta">Poke your friends. Once you've poked someone, you can't poke them again until they poke you back.</p>
+  {% if poked %}<p class="bridge-ok" role="status">You poked {{ poked }}! 👉</p>{% endif %}
+  {% if msg %}<p class="warn" role="status">{{ msg }}</p>{% endif %}
+
+  <h2 class="poke-h">Poked you <span class="fp-count">{{ data.poked_you|length }}</span></h2>
+  {% if data.poked_you %}{{ poke_list(data.poked_you, "back") }}{% else %}<p class="empty">Nobody's waiting for a poke back.</p>{% endif %}
+
+  <h2 class="poke-h">Waiting for them to poke back <span class="fp-count">{{ data.waiting|length }}</span></h2>
+  {% if data.waiting %}{{ poke_list(data.waiting, "wait") }}{% else %}<p class="empty">No unanswered pokes.</p>{% endif %}
+
+  <h2 class="poke-h">Not poked yet <span class="fp-count">{{ data.never|length }}</span></h2>
+  {% if data.never %}{{ poke_list(data.never, "new") }}
+  {% elif not (data.poked_you or data.waiting) %}<p class="empty">Add some friends first, then poke them! <a href="/friends">Find friends →</a></p>
+  {% else %}<p class="empty">You've poked everyone.</p>{% endif %}
+</section>
+{% endblock %}

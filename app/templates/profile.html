@@ -13,7 +13,13 @@
     · <span class="nw">{{ ui('joined') }} {{ owner.created_at.strftime("%d %b %Y") }}</span>
   </div>
   {% if user and not is_owner %}
-    <div class="profile-friend-actions">{{ friend_button(owner, relation, request.url.path) }}</div>
+    <div class="profile-friend-actions">{{ friend_button(owner, relation, request.url.path) }}
+      {% if relation == "friends" %}
+        {% if poke_state == "can" %}<form method="post" action="/pokes/{{ owner.username }}" class="inline"><input type="hidden" name="next" value="{{ request.url.path }}"><button class="btn btn-sm">👉 {{ 'Poke back' if poke_back else 'Poke' }}</button></form>
+        {% else %}<span class="poke-wait" title="They need to poke you back first">👉 Poked · waiting</span>{% endif %}
+      {% endif %}
+    </div>
+    {% if request.query_params.get('poked') %}<p class="bridge-ok" role="status">You poked {{ owner.username }}! 👉</p>{% endif %}
   {% endif %}
   {% include "_profile_tabs.html" %}
 
