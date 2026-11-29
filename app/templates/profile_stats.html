@@ -75,7 +75,7 @@
 </section>
 
 <section class="card stats-card">
-  <h2>🔤 {{ ui('stats_words_heading') }}</h2>
+  <h2>🔤 {{ ui('stats_words_heading') }} <span class="stats-scope">🌍 {{ ui('stats_all_worlds') }}</span></h2>
   {% if words.played %}
     <ul class="stat-tiles">
       <li><strong>{{ words.played }}</strong><span>{{ ui('stats_played') }}</span></li>
@@ -96,7 +96,7 @@
 </section>
 
 <section class="card stats-card">
-  <h2>{{ themes[theme].illion_mascot }} {{ ui('stats_illion_heading') }}</h2>
+  <h2>🌟 {{ ui('stats_illion_heading') }} <span class="stats-scope">🌍 {{ ui('stats_all_worlds') }}</span></h2>
   {% if ill.played %}
     <ul class="stat-tiles">
       <li><strong>{{ ill.played }}</strong><span>{{ ui('stats_illion_rounds') }}</span></li>

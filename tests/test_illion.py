@@ -153,7 +153,9 @@ def test_illion_in_nav_and_stats_empty():
     c = make_client("ill_nav", "caveman")
     home = c.get("/").text
     assert 'href="/illion"' in home and "Rockillion" in home
-    assert "Rockillion" in c.get("/u/ill_nav/stats").text
+    stats_page = c.get("/u/ill_nav/stats").text
+    assert "____illion" in stats_page and "____le" in stats_page and "all worlds" in stats_page   # same in every world
+    assert "<h2>🌟 Rockillion" not in stats_page
 
 
 def test_game_names_and_by_have_no_tooltip():

@@ -84,6 +84,7 @@ tests/           pytest; stub LLM (no key) + monkeypatched failures
 ## Stats (`app/stats.py`, profile "Stats" tab at `/u/{name}/stats`)
 - **Reels:** `reels.js` counts reels activated plus scroll distance, and posts `{watched, px}` to `POST /reels/stats` every 15s and via `sendBeacon` on hide/pagehide (logged-in only). The server clamps each report (≤100 reels, ≤250k px) and stores totals in `ReelStats`. Distance is shown in metres (1 CSS px = 1/96 inch).
 - **Word game:** computed from `WordGame` history (no extra table). Completed = won + lost + abandoned. **Leaving a round after guessing = 'abandoned' and counts as a loss** (so streaks can't be protected by skipping). Leaving untouched = 'skipped' (ignored by stats, still used by the don't-repeat-answers rule). Current streak = wins since the last loss; also shows best streak and the guess distribution. `/words/guess` returns `streak`/`best_streak` when a round ends.
+- The two game cards are headed **`____le`** and **`____illion`** with a "🌍 all worlds" tag, the same in every world (PLAIN_KEYS `stats_words_heading`/`stats_illion_heading`/`stats_all_worlds`), because the stats count games from every world. Don't use "Wordle" (NYT trademark).
 - Tabs: `_profile_tabs.html` (Profile | Stats), shown in the VIEWER's world.
 
 ## Coins: $LARPIV (`app/coins.py`, `app/chain.py`)

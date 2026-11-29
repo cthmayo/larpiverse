@@ -581,3 +581,6 @@ body.reels-page .container { flex: 1; min-height: 0; width: 100%; display: flex;
 
 .fp-search input[type=search] { width: 100%; padding: 7px 10px; border-radius: 999px; font-size: .9rem; box-sizing: border-box; }
 .fp-results:not(:empty) { margin-top: 10px; }
+
+.stats-scope { font: 600 .72rem/1 var(--font-ui); vertical-align: middle; margin-left: 6px; padding: 3px 8px; border-radius: 999px;
+  background: rgba(127,127,127,.15); color: var(--muted); letter-spacing: 0; text-transform: none; white-space: nowrap; }
