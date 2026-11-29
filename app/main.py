@@ -126,6 +126,13 @@ def render_fragment(name: str, theme: str, **ctx) -> str:
     return templates.get_template(name).render(**ctx)
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    """For browsers/tools that ask for /favicon.ico directly (pages link their own world's icon)."""
+    from fastapi.responses import FileResponse
+    return FileResponse(Path(__file__).parent / "static" / "favicons" / f"{DEFAULT_THEME}.png", media_type="image/png")
+
+
 @app.get("/healthz")
 def healthz():
     """Deployment sanity check (no secrets): which DB and whether an LLM key is configured."""

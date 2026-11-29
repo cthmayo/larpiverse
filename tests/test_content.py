@@ -117,3 +117,15 @@ def test_search_edge_cases():
     # matches the viewer's world version too (stub tags titles with [Victorian])
     assert "teapot" in c.get("/search?q=%5BVictorian%5D").text
     assert TestClient(app).get("/search?q=teapot").status_code == 200    # logged-out works
+
+
+def test_each_world_has_its_own_tab_icon():
+    from pathlib import Path
+    from app.themes import THEMES
+    root = Path(__file__).parents[1] / "app" / "static" / "favicons"
+    for t in THEMES:
+        assert (root / f"{t}.png").exists() and (root / f"{t}-180.png").exists()
+    page = make_client("fav_pirate", "pirate").get("/").text
+    assert "favicons/pirate.png" in page and "favicons/pirate-180.png" in page
+    r = TestClient(app).get("/favicon.ico")
+    assert r.status_code == 200 and r.headers["content-type"] == "image/png"
