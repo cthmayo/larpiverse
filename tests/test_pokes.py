@@ -43,5 +43,5 @@ def test_poke_from_profile_and_logged_out():
     from fastapi.testclient import TestClient
     from app.main import app
     anon = TestClient(app)
-    assert anon.get("/pokes", follow_redirects=False).status_code in (303, 401, 403)
+    assert anon.get("/pokes", follow_redirects=False).headers["location"] == "/login"
     assert 'href="/pokes"' not in anon.get("/").text

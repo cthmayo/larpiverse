@@ -1402,7 +1402,9 @@ POKE_MESSAGES = {"wait": "You poked them last. Wait for them to poke you back!",
 
 @app.get("/pokes", response_class=HTMLResponse)
 def pokes_page(request: Request, session: Session = Depends(get_session)):
-    user = require_user(request, session)
+    user = auth.current_user(request, session)
+    if user is None:
+        return redirect("/login")
     msg = request.query_params.get("msg")
     return render(request, "pokes.html", session, data=pokes.overview(session, user.id),
                   poked=request.query_params.get("poked"), msg=POKE_MESSAGES.get(msg))
