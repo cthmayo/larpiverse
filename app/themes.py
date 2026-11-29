@@ -127,3 +127,23 @@ _ILLION = {
 }
 for _k, (_m, _d, _u) in _ILLION.items():
     THEMES[_k].update(illion_mascot=_m, illion_dir=_d, illion_unit=_u)
+
+
+# Profile photos: how each world restyles a person (app/avatars.py). Keep it about the PORTRAIT;
+# likeness/safety instructions are added in avatars.prompt_for().
+_PORTRAIT = {
+    "pirate": "a weathered Golden Age pirate captain, tricorn hat, salt-stained coat, ship's cabin lit by a lantern, "
+              "painterly oil-portrait style",
+    "scifi": "a starship officer in a sleek uniform with subtle glowing green interface lights, a starfield behind, "
+             "cinematic science-fiction concept-art style",
+    "victorian": "a formal Victorian studio portrait, period clothing (high collar, waistcoat or lace), sepia-toned "
+                 "oil painting in a gilt-framed parlour",
+    "fantasy": "a high-fantasy adventurer with an elven cloak and a hint of magic light, ancient forest behind, "
+               "epic illustrated fantasy-book cover style",
+    "caveman": "a friendly Stone Age cave dweller wearing fur, a cave with a campfire and cave paintings behind, "
+               "warm earthy painted style",
+    "romcom": "the charming lead of a romantic comedy, soft golden-hour light, pastel pink tones, floating hearts "
+              "bokeh, glossy movie-poster style",
+}
+for _k, _v in _PORTRAIT.items():
+    THEMES[_k]["portrait_style"] = _v

@@ -16,6 +16,7 @@ Pick a world when you join: 🚀 Sci-Fi, 🏴‍☠️ Pirate, 🎩 Victorian, �
 - **Edit and delete** your posts and comments, Reddit-style: titles are fixed, "edited" is shown after a 3-minute grace, and everything locks after 6 months. Edits are rewritten into every world again, and deleted comments with replies show "[deleted]".
 - **Reply notifications:** a 🔔 in the top bar for replies to your posts and comments.
 - **Search** posts from the box in the top bar (☰ → Search on phones). It matches the original text and your world's version.
+- **Profile photos, repainted per world:** upload a selfie and each world paints its own portrait of you (a pirate captain, a starship officer, a Victorian sitter…) with Cloudflare Workers AI (FLUX.2 klein, using your photo as the reference). Photo metadata is stripped and the original is never shown. Worlds are painted the first time someone views your profile there.
 - **Profiles:** a bio rewritten into each world, stats (posts, comments, reputation), recent posts, a **badge case**, a friends list, and a **Stats** tab.
 - **Direct messages:** 1-to-1 chat, rewritten into both people's worlds (and into your new world if you switch, in both the inbox and the conversation), with unread badges, read receipts and polling for near-real-time updates. Limited to 8 messages a minute.
 - **Friends:** send, accept, decline, cancel and remove requests (removing asks "are you sure?"). There's a right-hand Friends panel on desktop (the Friends page on phones) with:
@@ -68,6 +69,8 @@ Pick a world when you join: 🚀 Sci-Fi, 🏴‍☠️ Pirate, 🎩 Victorian, �
 | **Groq** (OpenAI-compatible LLM) | Rewriting posts, comments, bios, DMs and reel captions; judging rarity-game answers | Recommended. Without a key, a stub tags text with the world name and unlisted rarity answers aren't checked | `LLM_API_KEY`, `LLM_BASE_URL` (default Groq), `LLM_MODEL` (default `openai/gpt-oss-120b`), `LLM_FALLBACK_MODELS`, `LLM_BUDGET_SECONDS` | Free key: https://console.groq.com/keys |
 | **Google Gemini** | Backup LLM if Groq is rate-limited or down (`gemini:` entries in the fallback chain) | Optional | `GEMINI_API_KEY` | Free key: https://aistudio.google.com/apikey |
 | **YouTube Data API v3** | Finding themed Shorts for Reels (cached in a shared pool per world, with a daily quota guard) | Optional; without it, Reels shows a "not set up" card | `YOUTUBE_API_KEY` | Google Cloud console → enable *YouTube Data API v3* → Credentials → API key |
+| **Cloudflare Workers AI** | Repainting profile photos into each world (FLUX.2 [klein] 4B image editing, falling back to SD 1.5 img2img) | Optional; without it, profile photos are hidden | `CF_ACCOUNT_ID`, `CF_AI_TOKEN` | Free tier: 10,000 neurons a day. Cloudflare dashboard → My Profile → API Tokens → *Workers AI* template |
+| **Cloudflare R2** | Storing photos: world portraits in a public bucket, originals in a private one (10 GB free, free downloads) | Needed for profile photos | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_PUBLIC`, `R2_BUCKET_PRIVATE`, `R2_PUBLIC_URL` | Cloudflare dashboard → R2 → create the buckets → *Manage R2 API Tokens* |
 | **Postgres** (e.g. Neon) | The database in production | Required on Vercel (otherwise data is temporary). Locally it defaults to SQLite | `DATABASE_URL` | Vercel → Storage → Marketplace → Neon |
 | **Base Sepolia testnet** (via web3) | Minting $LARPIV test tokens | Optional; without it the wallet/send feature hides itself | `TESTNET_MINTER_KEY` (a throwaway key), `LARPIV_TOKEN_ADDRESS`, `BASE_SEPOLIA_RPC` (default `https://sepolia.base.org`) | `python scripts/deploy_token.py --new-key`, fund it from a Base Sepolia faucet, then `--deploy` |
 | — | Signing session cookies | Required in production | `SECRET_KEY` | `python -c "import secrets; print(secrets.token_hex(32))"` |
@@ -95,6 +98,6 @@ Tests: `pytest -q` (no network needed: the LLM, YouTube and the chain are stubbe
 Every third-party import must be listed in `requirements.txt`, because Vercel installs only that file (a test enforces this). Without `DATABASE_URL`, Vercel falls back to a temporary SQLite file in `/tmp` and **its data is lost**.
 
 ## Tech
-FastAPI · Jinja2 (server-rendered) · vanilla JS · SQLModel (SQLite / Postgres) · Groq + Gemini via the OpenAI-compatible API · YouTube Data API · web3.py on Base Sepolia · Vercel.
+FastAPI · Jinja2 (server-rendered) · vanilla JS · SQLModel (SQLite / Postgres) · Groq + Gemini via the OpenAI-compatible API · Cloudflare Workers AI + R2 · YouTube Data API · web3.py on Base Sepolia · Vercel.
 
 Credits for fonts, background paintings, the word list, badge icons (game-icons.net, CC BY 3.0) and tab icons (Microsoft Fluent Emoji, MIT) are in [CREDITS.md](CREDITS.md). Regenerate the tab icons with `python scripts/make_favicons.py` (dev-only; needs Pillow and Windows' emoji font). See [CLAUDE.md](CLAUDE.md) for architecture and [EXTENSIONS.md](EXTENSIONS.md) for the roadmap.

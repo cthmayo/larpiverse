@@ -291,6 +291,25 @@ class Notification(SQLModel, table=True):
     read_at: Optional[datetime] = Field(default=None, index=True)
 
 
+class AvatarSource(SQLModel, table=True):
+    """A user's uploaded profile photo (cleaned, 512px WebP in the PRIVATE R2 bucket)."""
+    user_id: int = Field(foreign_key="user.id", primary_key=True)
+    version: int = 1
+    orig_key: str = Field(max_length=128)
+    uploaded_at: datetime = Field(default_factory=_utcnow)
+
+
+class AvatarImage(SQLModel, table=True):
+    """One world's restyled version of a user's photo (PUBLIC R2 bucket, key includes the version)."""
+    __table_args__ = (UniqueConstraint("user_id", "theme"),)
+    id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True)
+    theme: str = Field(max_length=16, index=True)
+    version: int
+    key: str = Field(max_length=128)
+    created_at: datetime = Field(default_factory=_utcnow)
+
+
 class Vote(SQLModel, table=True):
     __table_args__ = (UniqueConstraint("user_id", "target_type", "target_id"),)
     id: Optional[int] = Field(default=None, primary_key=True)

@@ -24,7 +24,8 @@
 
 
 {% macro user_link(u) -%}
-<a class="user-link" href="/u/{{ u.username }}">{{ u.username }}</a>
+{%- set av = avatar_url(u) -%}
+<a class="user-link" href="/u/{{ u.username }}">{% if av %}<img class="avatar avatar-xs" src="{{ av }}" alt="" width="20" height="20" loading="lazy">{% endif %}{{ u.username }}</a>
 {%- endmacro %}
 
 {% macro post_row(p, user, ui, ui_text, ui_count) -%}
@@ -44,7 +45,9 @@
 
 {% macro user_chip(u, themes, show_world=True) -%}
 <a class="friend-chip" href="/u/{{ u.username }}">
-  <span class="friend-avatar" aria-hidden="true">{{ u.username[:1]|upper }}</span>
+  {%- set av = avatar_url(u) %}
+  {% if av %}<img class="friend-avatar avatar" src="{{ av }}" alt="" width="30" height="30" loading="lazy">
+  {% else %}<span class="friend-avatar" aria-hidden="true">{{ u.username[:1]|upper }}</span>{% endif %}
   <span class="friend-name">{{ u.username }}</span>
   {%- if show_world %}<span class="friend-world" title="{{ themes[u.theme].name }}">{{ themes[u.theme].emoji }} {{ themes[u.theme].name }}</span>{% endif %}
 </a>

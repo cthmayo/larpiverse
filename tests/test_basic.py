@@ -882,7 +882,7 @@ def test_every_third_party_import_is_in_requirements():
                      "markupsafe": "jinja2", "multipart": "python-multipart", "itsdangerous": "itsdangerous",
                      "sqlmodel": "sqlmodel", "sqlalchemy": "sqlmodel", "psycopg": "psycopg", "bcrypt": "bcrypt",
                      "openai": "openai", "httpx": "httpx", "dotenv": "python-dotenv", "pydantic": "fastapi",
-                     "web3": "web3", "eth_account": "web3"}
+                     "web3": "web3", "eth_account": "web3", "PIL": "pillow"}
     stdlib = set(sys.stdlib_module_names)
     missing = set()
     for py in (root / "app").glob("*.py"):

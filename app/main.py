@@ -11,7 +11,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from fastapi import Depends, FastAPI, Form, HTTPException, Request  # noqa: E402
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile  # noqa: E402
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse  # noqa: E402
 from fastapi.exception_handlers import http_exception_handler  # noqa: E402
 from starlette.exceptions import HTTPException as StarletteHTTPException  # noqa: E402
@@ -21,7 +21,7 @@ from sqlalchemy import func  # noqa: E402
 from sqlmodel import Session, select  # noqa: E402
 from starlette.middleware.sessions import SessionMiddleware  # noqa: E402
 
-from . import auth, badges, chain, coins, content, dms, friends, illion, lazy, links, llm, notify, reels, stats, wordgame  # noqa: E402
+from . import auth, avatars, badges, chain, coins, content, images, dms, friends, illion, lazy, links, llm, notify, reels, stats, wordgame  # noqa: E402
 from .db import (  # noqa: E402
     DB_IS_EPHEMERAL,
     DB_KIND,
@@ -56,6 +56,7 @@ app.add_middleware(
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 templates = Jinja2Templates(directory=BASE_DIR / "templates")
 templates.env.filters["linkify"] = links.linkify  # URLs in user text -> safe external links
+templates.env.globals["avatar_url"] = avatars.avatar_url  # per-request; see avatars.bind()
 
 # Cache-buster for CSS/JS links: changes on every Vercel deploy, so phones don't keep stale styles.
 ASSET_VERSION = (os.getenv("VERCEL_GIT_COMMIT_SHA") or "dev")[:8]
@@ -87,6 +88,7 @@ def ui_ctx(theme: str) -> dict:
 def render(request: Request, name: str, session: Session, status_code: int = 200, **ctx):
     user = auth.current_user(request, session)
     theme = user.theme if user else DEFAULT_THEME
+    avatars.bind(session, theme)
     ctx.update(ui_ctx(theme))
     coin_toast = request.session.pop("coin_toast", None) if user else None
     if user and request.session.get("daily_paid") != coins.today():
@@ -123,6 +125,8 @@ def safe_next(value: str | None, default: str = "/") -> str:
 def render_fragment(name: str, theme: str, **ctx) -> str:
     """Render a partial template to an HTML string (for JSON responses such as new chat bubbles)."""
     ctx.update(ui_ctx(theme))
+    if "session" in ctx:
+        avatars.bind(ctx.pop("session"), theme)
     return templates.get_template(name).render(**ctx)
 
 
@@ -139,7 +143,8 @@ def healthz():
     return {"db": DB_KIND, "db_ephemeral": DB_IS_EPHEMERAL, "llm_configured": bool(os.getenv("LLM_API_KEY")),
             "llm_models": llm.models(),
             "secret_key_set": bool(os.getenv("SECRET_KEY")), "reels_configured": reels.configured(),
-            "startup_error": STARTUP_ERROR, "token_configured": chain.configured()}
+            "startup_error": STARTUP_ERROR, "token_configured": chain.configured(),
+            "images_configured": images.configured()}
 
 
 def redirect(url: str) -> RedirectResponse:
@@ -346,7 +351,41 @@ def settings_form(request: Request, session: Session = Depends(get_session)):
     profile = session.get(Profile, user.id)
     wallet = session.get(Wallet, user.id)
     return render(request, "settings.html", session, all_fonts=True, bio=profile.bio if profile else "",
-                  max_bio=MAX_BIO, wallet=wallet.address if wallet else "")
+                  max_bio=MAX_BIO, wallet=wallet.address if wallet else "",
+                  photo_on=images.configured(), has_photo=avatars.has_photo(session, user.id),
+                  photo_msg=request.query_params.get("photo"), photo_messages=PHOTO_MESSAGES)
+
+
+PHOTO_MESSAGES = {
+    "ok": "Photo saved! Your portrait for this world is ready. The other worlds are painted the first time someone views your profile there.",
+    "pending": "Photo saved! The artists are busy right now, so your portraits will appear over the next few profile views.",
+    "removed": "Photo removed from every world.",
+    "photo_bad": "That doesn't look like a JPEG, PNG or WebP photo.",
+    "photo_too_big": "That photo is too big (max 4 MB).",
+    "photo_limit": f"You can change your photo {avatars.UPLOADS_PER_DAY} times a day. Try again tomorrow.",
+    "photo_failed": "Couldn't save the photo just now. Please try again.",
+    "photo_off": "Profile photos aren't set up on this server.",
+}
+
+
+@app.post("/settings/photo")
+async def upload_photo(request: Request, photo: UploadFile = File(...), session: Session = Depends(get_session)):
+    user = auth.current_user(request, session)
+    if user is None:
+        return redirect("/login")
+    raw = await photo.read(images.MAX_UPLOAD + 1)
+    try:
+        ready = avatars.upload(session, user, raw)
+    except avatars.PhotoError as e:
+        return redirect(f"/settings?photo={e.code}#photo")
+    return redirect(f"/settings?photo={'ok' if ready else 'pending'}#photo")
+
+
+@app.post("/settings/photo/remove")
+def remove_photo(request: Request, session: Session = Depends(get_session)):
+    user = require_user(request, session)
+    avatars.remove(session, user.id)
+    return redirect("/settings?photo=removed#photo")
 
 
 @app.post("/settings")
@@ -422,6 +461,8 @@ def view_profile(username: str, request: Request, session: Session = Depends(get
     viewer = auth.current_user(request, session)
     theme = viewer.theme if viewer else DEFAULT_THEME
     owner = find_user(session, username)
+    if avatars.has_photo(session, owner.id):
+        avatars.heal(session, owner.id, theme)  # paint this world's portrait if it's missing
     profile = session.get(Profile, owner.id)
     bio = None
     if profile and profile.bio:
@@ -447,7 +488,8 @@ def view_profile(username: str, request: Request, session: Session = Depends(get
                   relation=friends.status(session, viewer.id, owner.id) if viewer else None,
                   posts=build_post_views(session, viewer, theme, recent),
                   is_owner=viewer is not None and viewer.id == owner.id,
-                  owner_badges=badges.owned(session, owner.id), badge_total=len(badges.BADGES))
+                  owner_badges=badges.owned(session, owner.id), badge_total=len(badges.BADGES),
+                  owner_has_photo=avatars.has_photo(session, owner.id))
 
 
 @app.get("/u/{username}/stats", response_class=HTMLResponse)

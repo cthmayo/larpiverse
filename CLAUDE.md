@@ -117,6 +117,18 @@ tests/           pytest; stub LLM (no key) + monkeypatched failures
   - Reels: 1 per metre scrolled, max 30/day, tracked in `ReelBonus`, from the already-clamped `px` in `/reels/stats`
 - Tests: `tests/conftest.py` turns the daily bonus off (it would change exact balances) unless a test is marked `@pytest.mark.daily_bonus`.
 
+## Profile photos (`app/avatars.py`, `app/images.py`)
+- **Flow:**
+  1. Settings → upload (`photo.js` shrinks it to ≤1024px JPEG in the browser; Vercel's request limit is 4.5 MB).
+  2. `POST /settings/photo` → `images.clean_upload` (Pillow: JPEG/PNG/WebP only, decompression-bomb guard, rotation applied, **all metadata dropped** by copying pixels into a fresh image, 512px square WebP).
+  3. The original is saved to the **private** R2 bucket at `orig/{uid}/{v}.webp`, and the uploader's current world is restyled at once.
+  4. Every other world is restyled **lazily on a profile view** in that world (`avatars.heal`, 8s). List pages, chips and bylines never generate; they only show what exists.
+- **Restyling:** Workers AI **FLUX.2 [klein] 4B** with the photo as `input_image_0` (multipart; references ≤512px), falling back to SD 1.5 img2img (strength 0.55). Prompts come from `THEMES[...]["portrait_style"]` plus likeness and safe-for-work wording (`avatars.prompt_for`). World images go to the **public** bucket at `w/{uid}/{v}/{theme}.webp`; the paths are versioned, so caching is immutable.
+- **Limits:** `images.DAILY_BUDGET` = 150 restyles a day site-wide (`ApiUsage` `cfimg:{date}`; the free tier is 10k neurons/day, so tune it once the real cost per image is known) and 3 uploads per user per day (`photo:{uid}:{date}`). Replacing a photo bumps the version and deletes the old objects; Remove deletes everything.
+- **R2 without boto3:** `images._sign` does AWS SigV4 (region `auto`) with stdlib hmac, and httpx sends PUT/GET/DELETE.
+- **Display:** templates call the Jinja global `avatar_url(user)`. `avatars.bind(session, theme)` runs in `render()` and loads one `{uid: url}` map per page lazily. It's used in `user_link` (bylines), `user_chip`, the profile header (with a "Painting this world's portrait…" placeholder) and Settings.
+- Env: `CF_ACCOUNT_ID`, `CF_AI_TOKEN`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_PUBLIC`, `R2_BUCKET_PRIVATE`, `R2_PUBLIC_URL`. Without them the section hides itself and `/healthz` reports `images_configured: false`. Tests (`tests/test_photos.py`) mock `images.put/get/delete/restyle`, so never hit Cloudflare in tests.
+
 ## Friends (`app/friends.py`)
 - `Friendship` table: one row per pair (`user_a_id < user_b_id`), with `requester_id` and status `pending|accepted`. Requesting someone who already asked you auto-accepts. Decline, cancel and remove all delete the row.
 - Routes are POST `/friends/request|accept|decline|remove/{name}` with a `next` field (checked by `safe_next`: same-site paths only). Removing requires the GET `/friends/remove/{name}` "Are you sure?" page first. `/friends` is the full page (used on mobile).

@@ -4,6 +4,9 @@
 {% block content %}
 <section class="card profile">
   <div class="profile-kicker">{{ ui('profile') }}</div>
+  {%- set av = avatar_url(owner) %}
+  {% if av %}<img class="avatar avatar-xl profile-avatar" src="{{ av }}" alt="{{ owner.username }}'s portrait in this world" width="160" height="160">
+  {% elif owner_has_photo %}<div class="avatar avatar-xl profile-avatar avatar-pending" role="img" aria-label="Portrait being painted">🎨<span>Painting this world's portrait…</span></div>{% endif %}
   <h1 class="profile-name">{{ owner.username }}</h1>
   <div class="profile-facts meta">
     <span class="nw">{{ ui('hails_from') }} {{ themes[owner.theme].emoji }} {{ themes[owner.theme].name }}</span>
