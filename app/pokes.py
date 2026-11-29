@@ -51,6 +51,8 @@ def poke(session: Session, me: int, other: int) -> Poke:
     except IntegrityError:  # both poked at the same instant: retry on the row that won
         session.rollback()
         return poke(session, me, other)
+    from . import notify
+    notify.social(session, other, "poke", me)
     return r
 
 

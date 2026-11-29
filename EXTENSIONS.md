@@ -17,7 +17,7 @@ The original brief was text posts, login, comments, votes and rewriting into eve
 - [x] Friends: requests, accept/decline/cancel, remove with confirmation, right-hand panel, suggestions, account search (top 8 as you type).
 - [x] Pokes (Facebook-style, friends only, poke back before poking again, running counts, sidebar badge).
 - [x] Edit and delete posts and comments, Reddit-style (no title edits, 3-minute grace, locked after 6 months, "[deleted]" keeps replies).
-- [x] Reply notifications (🔔 in the top bar).
+- [x] Notifications (🔔 in the top bar): replies, friend requests, accepted requests and pokes.
 - [x] Post search (original text + your world's version).
 - [x] Comment sorting (Top / New).
 
@@ -44,7 +44,6 @@ The original brief was text posts, login, comments, votes and rewriting into eve
 - [ ] **CSRF tokens** on forms (right now only SameSite=Lax cookies protect them).
 - [ ] **Theme feed titles too:** one batched call for the visible posts missing the viewer's world. They currently show the original until opened once.
 - [ ] **Alembic migrations:** new features currently have to use new tables, because `create_all` never adds columns.
-- [ ] Notifications for new friend requests, pokes and DMs (the 🔔 currently covers replies only).
 
 ## Ideas
 - **Worlds:** more preset worlds (Noir detective, Wild West, Cyberpunk, Ancient Rome, Shakespearean, Superhero, Post-apocalyptic); see CLAUDE.md "Adding a world". Usernames shown in each world (a stable LLM-generated alias per user per world).

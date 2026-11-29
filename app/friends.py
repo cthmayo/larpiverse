@@ -29,14 +29,18 @@ def status(session: Session, me: int, other: int) -> str:
 def send(session: Session, me: int, other: int) -> str:
     if me == other:
         return "none"
+    from . import notify
     r = row(session, me, other)
     if r is None:
         lo, hi = _pair(me, other)
         session.add(Friendship(user_a_id=lo, user_b_id=hi, requester_id=me))
+        session.commit()
+        notify.social(session, other, "friend_request", me)
     elif r.status == "pending" and r.requester_id != me:  # they'd already asked me: that's a yes
         r.status = "accepted"
         session.add(r)
-    session.commit()
+        session.commit()
+        notify.social(session, other, "friend_accept", me)
     return status(session, me, other)
 
 
@@ -47,6 +51,8 @@ def accept(session: Session, me: int, other: int) -> bool:
     r.status = "accepted"
     session.add(r)
     session.commit()
+    from . import notify
+    notify.social(session, other, "friend_accept", me)
     return True
 
 
@@ -55,8 +61,12 @@ def drop(session: Session, me: int, other: int) -> bool:
     r = row(session, me, other)
     if r is None:
         return False
+    pending_from = r.requester_id if r.status == "pending" else None
     session.delete(r)
     session.commit()
+    if pending_from is not None:  # a request that was cancelled or declined: un-notify it
+        from . import notify
+        notify.withdraw_request(session, other if pending_from == me else me, pending_from)
     return True
 
 

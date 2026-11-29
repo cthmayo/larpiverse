@@ -344,6 +344,17 @@ class Poke(SQLModel, table=True):
     updated_at: datetime = Field(default_factory=_utcnow)
 
 
+class SocialNotification(SQLModel, table=True):
+    """Friend request / accepted / poke notifications. A separate table because Notification's
+    post_id/comment_id columns are required (and create_all can't change existing tables)."""
+    id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True)
+    kind: str = Field(max_length=16)          # friend_request | friend_accept | poke
+    actor_id: int = Field(foreign_key="user.id")
+    created_at: datetime = Field(default_factory=_utcnow)
+    read_at: Optional[datetime] = Field(default=None, index=True)
+
+
 class Vote(SQLModel, table=True):
     __table_args__ = (UniqueConstraint("user_id", "target_type", "target_id"),)
     id: Optional[int] = Field(default=None, primary_key=True)

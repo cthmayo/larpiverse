@@ -961,9 +961,21 @@ def notifications_page(request: Request, session: Session = Depends(get_session)
         if c is None or p is None:
             continue
         snippet = "[deleted]" if n.comment_id in gone else ctr.get(c.id, c.original_body)
-        items.append({"n": n, "actor": users.get(n.actor_id), "post_title": ptr.get(p.id, p.original_title),
+        items.append({"kind": n.kind, "at": n.created_at, "actor": users.get(n.actor_id),
+                      "post_title": ptr.get(p.id, p.original_title),
                       "snippet": snippet[:140] + ("…" if len(snippet) > 140 else ""),
                       "url": f"/p/{p.id}#c{c.id}", "unread": n.read_at is None})
+    social = notify.recent_social(session, user.id)
+    sactors = {u.id: u for u in session.exec(select(User).where(User.id.in_({s.actor_id for s in social})))} if social else {}
+    for s in social:
+        actor = sactors.get(s.actor_id)
+        if actor is None:
+            continue
+        url = {"friend_request": "/friends", "poke": "/pokes"}.get(s.kind, f"/u/{actor.username}")
+        items.append({"kind": s.kind, "at": s.created_at, "actor": actor, "url": url, "unread": s.read_at is None})
+    aware = lambda d: d if d.tzinfo else d.replace(tzinfo=timezone.utc)  # noqa: E731 (SQLite: naive)
+    items.sort(key=lambda i: aware(i["at"]), reverse=True)
+    items = items[:60]
     resp = render(request, "notifications.html", session, items=items)
     notify.mark_all_read(session, user.id)  # after rendering, so this visit still highlights what's new
     return resp

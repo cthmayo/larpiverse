@@ -45,3 +45,44 @@ def test_poke_from_profile_and_logged_out():
     anon = TestClient(app)
     assert anon.get("/pokes", follow_redirects=False).headers["location"] == "/login"
     assert 'href="/pokes"' not in anon.get("/").text
+
+
+def _bell(c):
+    return c.get("/messages/unread").json()["notifications"]
+
+
+def test_friend_request_and_accept_notifications():
+    a, b = make_client("ntf_alice", "pirate"), make_client("ntf_bob", "scifi")
+    a.post("/friends/request/ntf_bob")
+    a.post("/friends/request/ntf_bob")                                   # repeat: no duplicate
+    assert _bell(b) == 1 and _bell(a) == 0
+    page = b.get("/notifications").text
+    assert "ntf_alice" in page and "sent you a friend request" in page and 'href="/friends"' in page
+    assert _bell(b) == 0                                                 # opening the page marks read
+    b.post("/friends/accept/ntf_alice")
+    assert _bell(a) == 1
+    assert "accepted your friend request" in a.get("/notifications").text
+
+
+def test_cancelled_request_unnotifies_and_mutual_request_counts_as_accept():
+    a, b = make_client("ntf_carl", "fantasy"), make_client("ntf_dina", "caveman")
+    a.post("/friends/request/ntf_dina")
+    assert _bell(b) == 1
+    a.post("/friends/decline/ntf_dina")                                  # a cancels the outgoing request
+    assert _bell(b) == 0
+    b.post("/friends/request/ntf_carl")
+    a.post("/friends/request/ntf_carl".replace("ntf_carl", "ntf_dina"))  # a asks back = auto-accept
+    assert "accepted your friend request" in b.get("/notifications").text
+
+
+def test_poke_notifications_link_to_pokes():
+    a, b = make_client("ntf_poker", "romcom"), make_client("ntf_pokee", "victorian")
+    a.post("/friends/request/ntf_pokee"); b.post("/friends/accept/ntf_poker")
+    b.get("/notifications")                                              # clear the friend notifications
+    a.get("/notifications")
+    a.post("/pokes/ntf_pokee")
+    assert _bell(b) == 1
+    page = b.get("/notifications").text
+    assert "poked you" in page and 'href="/pokes"' in page
+    b.post("/pokes/ntf_poker")
+    assert _bell(a) == 1 and "poked you" in a.get("/notifications").text

@@ -22,7 +22,7 @@ Pick a world when you join: 🚀 Sci-Fi, 🏴‍☠️ Pirate, 🎩 Victorian, �
 - **Self-healing translations:** if a world is missing a translation (a new world, or a failed call), viewing the page fills it in. Authors also get a Retry button.
 - **Links are protected:** URLs are hidden from the LLM and put back afterwards, so they never get "themed" into broken links.
 - **Edit and delete** your posts and comments, Reddit-style: titles are fixed, "edited" is shown after a 3-minute grace, and everything locks after 6 months. Edits are rewritten into every world again, and deleted comments with replies show "[deleted]".
-- **Reply notifications:** a 🔔 in the top bar for replies to your posts and comments.
+- **Notifications:** a 🔔 in the top bar for replies to your posts and comments, friend requests, accepted requests and pokes. A cancelled request removes its notification. DMs keep their own inbox badge.
 - **Search** posts from the box in the top bar (☰ → Search on phones). It matches the original text and your world's version.
 - **Profiles:** a bio rewritten into each world, stats (posts, comments, reputation), recent posts, a **badge case**, a friends list, and a **Stats** tab.
 - **Direct messages:** 1-to-1 chat, rewritten into both people's worlds (and into your new world if you switch, in both the inbox and the conversation), with unread badges, read receipts and polling for near-real-time updates. Limited to 8 messages a minute.

@@ -6,19 +6,25 @@
   {% if items %}
     <ul class="notif-list">
       {% for it in items %}
-        <li class="notif{{ ' unread' if it.unread }}">
+        <li class="notif notif-{{ it.kind }}{{ ' unread' if it.unread }}">
           <a href="{{ it.url }}">
-            <span class="notif-head"><strong>{{ it.actor.username if it.actor else 'Someone' }}</strong>
-              {{ 'replied to your comment on' if it.n.kind == 'comment_reply' else 'replied to your post' }}
-              <em>{{ it.post_title }}</em></span>
-            <span class="notif-snippet">{{ it.snippet }}</span>
-            <time class="meta">{{ it.n.created_at.strftime("%d %b %H:%M") }}</time>
+            <span class="notif-head">
+              {%- if it.kind == 'poke' %}👉 {% elif it.kind == 'friend_request' %}👥 {% elif it.kind == 'friend_accept' %}🤝 {% else %}💬 {% endif -%}
+              <strong>{{ it.actor.username if it.actor else 'Someone' }}</strong>
+              {% if it.kind == 'comment_reply' %}replied to your comment on <em>{{ it.post_title }}</em>
+              {% elif it.kind == 'post_reply' %}replied to your post <em>{{ it.post_title }}</em>
+              {% elif it.kind == 'poke' %}poked you! Poke them back?
+              {% elif it.kind == 'friend_request' %}sent you a friend request
+              {% elif it.kind == 'friend_accept' %}accepted your friend request. You're now friends!
+              {% endif %}</span>
+            {% if it.snippet %}<span class="notif-snippet">{{ it.snippet }}</span>{% endif %}
+            <time class="meta">{{ it.at.strftime("%d %b %H:%M") }}</time>
           </a>
         </li>
       {% endfor %}
     </ul>
   {% else %}
-    <p class="empty">No notifications yet. You'll see replies to your posts and comments here.</p>
+    <p class="empty">No notifications yet. You'll see replies, pokes and friend requests here.</p>
   {% endif %}
 </section>
 {% endblock %}
