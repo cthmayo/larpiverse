@@ -52,6 +52,21 @@
           <span class="link-box-url">{{ post.url }}</span>
         </a>
       {% endif %}
+      {% if post.image and not post.deleted %}
+        {% if post.image.reported %}
+          <p class="meta img-hidden">🚫 This image was hidden after a report.</p>
+        {% elif post.image.url %}
+          <figure class="post-image"><img src="{{ post.image.url }}" alt="Image for this post, repainted for {{ themes[theme].name }}"
+               width="{{ post.image.w }}" height="{{ post.image.h }}" loading="lazy"></figure>
+        {% else %}
+          <div class="post-image img-pending" style="aspect-ratio: {{ post.image.w }} / {{ post.image.h }}">🎨<span>Painting this world's version…</span></div>
+        {% endif %}
+        <p class="img-actions meta">
+          {% if user and user.id == post.author.id %}<a href="/p/{{ post.id }}/image/original" target="_blank" rel="noopener">Show my original image</a>
+          {% elif user and not post.image.reported %}<form method="post" action="/p/{{ post.id }}/image/report" class="inline"
+                onsubmit="return confirm('Report this image? It will be hidden for everyone.')"><button class="link">Report image</button></form>{% endif %}
+        </p>
+      {% endif %}
       {% if post.body %}<div class="text post-body">{{ post.body|linkify }}</div>{% endif %}
       {% if not post.deleted %}{{ status_note(post, user, "/p/" ~ post.id ~ "/retry", ui) }}{% endif %}
       {% if post.can_modify %}<p class="owner-actions"><a href="/p/{{ post.id }}/edit">Edit</a> · <a href="/p/{{ post.id }}/delete">Delete</a></p>{% endif %}

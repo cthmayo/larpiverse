@@ -17,6 +17,7 @@ Pick a world when you join: 🚀 Sci-Fi, 🏴‍☠️ Pirate, 🎩 Victorian, �
 - **Reply notifications:** a 🔔 in the top bar for replies to your posts and comments.
 - **Search** posts from the box in the top bar (☰ → Search on phones). It matches the original text and your world's version.
 - **Profile photos, repainted per world:** upload a selfie and each world paints its own portrait of you (a pirate captain, a starship officer, a Victorian sitter…) with Cloudflare Workers AI (FLUX.2 klein, using your photo as the reference). Photo metadata is stripped and the original is never shown. Worlds are painted the first time someone views your profile there.
+- **Image posts, repainted per world:** attach a picture to a post and each world re-imagines it (a sailing boat becomes a starship, a galleon or a Victorian steamer). Readers only see the repainted versions; the author can still view the original. Any reader can report an image, which hides it at once.
 - **Profiles:** a bio rewritten into each world, stats (posts, comments, reputation), recent posts, a **badge case**, a friends list, and a **Stats** tab.
 - **Direct messages:** 1-to-1 chat, rewritten into both people's worlds (and into your new world if you switch, in both the inbox and the conversation), with unread badges, read receipts and polling for near-real-time updates. Limited to 8 messages a minute.
 - **Friends:** send, accept, decline, cancel and remove requests (removing asks "are you sure?"). There's a right-hand Friends panel on desktop (the Friends page on phones) with:

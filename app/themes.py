@@ -147,3 +147,23 @@ _PORTRAIT = {
 }
 for _k, _v in _PORTRAIT.items():
     THEMES[_k]["portrait_style"] = _v
+
+
+# Post images: the world a picture is re-imagined into (app/postimages.py). Keep it about the SETTING
+# and art style; composition/safety instructions are added in postimages.prompt_for().
+_SCENE = {
+    "pirate": "the Golden Age of Piracy: tall ships, harbours, taverns, sea charts and candlelight, as a painterly "
+              "18th-century oil painting",
+    "scifi": "a far-future starship and alien-planet setting with sleek technology and glowing green interface "
+             "lights, as cinematic science-fiction concept art",
+    "victorian": "Victorian Britain: gaslit streets, steam engines, parlours and period dress, as a sepia-toned "
+                 "19th-century oil painting or engraving",
+    "fantasy": "a high-fantasy realm of castles, ancient forests, magic and mythical creatures, as an epic "
+               "illustrated fantasy-book painting",
+    "caveman": "the Stone Age: caves, campfires, mammoths, furs and stone tools, as a warm earthy painting with a "
+               "hint of cave-painting style",
+    "romcom": "a romantic-comedy film: golden-hour light, pastel pinks, cosy cafes and floating hearts, as a glossy "
+              "movie still",
+}
+for _k, _v in _SCENE.items():
+    THEMES[_k]["scene_style"] = _v

@@ -40,6 +40,7 @@
       {% endif %}
       <div class="meta"><span class="nw">{{ ui('by') }} {{ user_link(p.author) }}</span> · <span class="nw">{{ p.created_at.strftime("%d %b %H:%M") }}</span> · <a href="/p/{{ p.id }}">{{ ui_count(p.comments) }}</a></div>
     </div>
+    {% if p.image %}<a class="post-thumb" href="/p/{{ p.id }}"><img src="{{ p.image.url }}" alt="" width="{{ p.image.w }}" height="{{ p.image.h }}" loading="lazy"></a>{% endif %}
   </li>
 {%- endmacro %}
 

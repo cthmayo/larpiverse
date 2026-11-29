@@ -152,3 +152,78 @@ def test_daily_budget_default_and_override(monkeypatch):
     assert images.daily_budget() == 300
     monkeypatch.setenv("CF_IMAGE_DAILY_BUDGET", "lots")
     assert images.daily_budget() == 45
+
+
+# ---------------------------------------------------------------- post images
+
+def _post_with_image(c, title="Look at my boat", data=None, name="boat.jpg", ctype="image/jpeg"):
+    files = {"image": (name, data if data is not None else _photo(size=(1200, 600), gps=True), ctype)}
+    return c.post("/submit", data={"title": title, "body": "it floats"}, files=files, follow_redirects=False)
+
+
+def _pid(r):
+    return int(r.headers["location"].split("/p/")[1])
+
+
+def test_post_image_keeps_aspect_and_repaints_per_world(cloud):
+    a = make_client("img_author", "pirate")
+    r = _post_with_image(a)
+    assert r.status_code == 303
+    pid = _pid(r)
+    assert ("priv", f"post/{pid}/orig.webp") in cloud["store"] and ("pub", f"post/{pid}/pirate.webp") in cloud["store"]
+    assert all(b"SecretPhoneCo" not in v for v in cloud["store"].values())           # metadata stripped
+    with Image.open(io.BytesIO(cloud["store"][("priv", f"post/{pid}/orig.webp")])) as im:
+        assert im.size == (512, 256)                                                # 2:1 kept, longest side 512
+    assert "Golden Age of Piracy" in cloud["calls"][-1] and "Look at my boat" in cloud["calls"][-1]
+    # another world: painted on the first post-page view, then cached; the feed never paints
+    b = make_client("img_viewer", "scifi")
+    feed_before = len(cloud["calls"])
+    assert f"post/{pid}/scifi.webp" not in b.get("/").text                          # not painted yet: no thumb
+    assert len(cloud["calls"]) == feed_before
+    page = b.get(f"/p/{pid}").text
+    assert f"https://img.example/post/{pid}/scifi.webp" in page and 'width="512" height="256"' in page
+    b.get(f"/p/{pid}")
+    assert len(cloud["calls"]) == feed_before + 1
+    assert f"post/{pid}/scifi.webp" in b.get("/").text                              # now the feed shows a thumb
+
+
+def test_post_image_original_is_author_only_and_report_hides(cloud):
+    a, b = make_client("img_owner", "fantasy"), make_client("img_other", "caveman")
+    pid = _pid(_post_with_image(a))
+    assert a.get(f"/p/{pid}/image/original").headers["content-type"] == "image/webp"
+    assert b.get(f"/p/{pid}/image/original").status_code == 403
+    assert "Report image" in b.get(f"/p/{pid}").text and "Report image" not in a.get(f"/p/{pid}").text
+    a.post(f"/p/{pid}/image/report")                                                 # authors can't report their own
+    assert "hidden after a report" not in b.get(f"/p/{pid}").text
+    b.post(f"/p/{pid}/image/report")
+    page = make_client("img_third", "romcom").get(f"/p/{pid}").text
+    assert "hidden after a report" in page and f"post/{pid}/romcom.webp" not in page
+    calls = len(cloud["calls"]); make_client("img_fourth", "victorian").get(f"/p/{pid}")
+    assert len(cloud["calls"]) == calls                                              # reported: never repainted
+    assert f"/p/{pid}\"" in b.get("/").text and f"post/{pid}/" not in b.get("/").text.split(f"/p/{pid}")[1][:400]
+
+
+def test_post_image_rejects_bad_files_without_creating_a_post(cloud):
+    from app.db import Post
+    a = make_client("img_bad", "pirate")
+    with Session(engine) as s:
+        before = len(s.exec(select(Post)).all())
+    r = _post_with_image(a, data=b"definitely not a picture", name="x.jpg")
+    assert r.status_code == 400 and "look like a JPEG, PNG or WebP" in r.text
+    with Session(engine) as s:
+        assert len(s.exec(select(Post)).all()) == before
+    # posts without an image still work as before
+    assert a.post("/submit", data={"title": "Just words"}, follow_redirects=False).status_code == 303
+
+
+def test_deleting_a_post_removes_its_images(cloud):
+    a = make_client("img_del", "romcom")
+    pid = _pid(_post_with_image(a))
+    assert any(k.startswith(f"post/{pid}/") for _, k in cloud["store"])
+    a.post(f"/p/{pid}/delete")
+    assert not any(k.startswith(f"post/{pid}/") for _, k in cloud["store"])
+
+
+def test_image_field_hidden_when_not_configured():
+    c = make_client("img_noconf", "pirate")
+    assert 'name="image"' not in c.get("/submit").text

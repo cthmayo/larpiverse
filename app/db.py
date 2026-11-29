@@ -310,6 +310,28 @@ class AvatarImage(SQLModel, table=True):
     created_at: datetime = Field(default_factory=_utcnow)
 
 
+class PostImage(SQLModel, table=True):
+    """An image attached to a post. The uploaded original is in the PRIVATE R2 bucket (only its
+    author can see it); everyone else sees per-world repaints (PostImageWorld). A report hides it."""
+    post_id: int = Field(foreign_key="post.id", primary_key=True)
+    orig_key: str = Field(max_length=128)
+    width: int
+    height: int
+    reported_at: Optional[datetime] = None
+    reported_by: Optional[int] = Field(default=None, foreign_key="user.id")
+    created_at: datetime = Field(default_factory=_utcnow)
+
+
+class PostImageWorld(SQLModel, table=True):
+    """One world's repaint of a post image (PUBLIC R2 bucket)."""
+    __table_args__ = (UniqueConstraint("post_id", "theme"),)
+    id: Optional[int] = Field(default=None, primary_key=True)
+    post_id: int = Field(foreign_key="post.id", index=True)
+    theme: str = Field(max_length=16)
+    key: str = Field(max_length=128)
+    created_at: datetime = Field(default_factory=_utcnow)
+
+
 class Vote(SQLModel, table=True):
     __table_args__ = (UniqueConstraint("user_id", "target_type", "target_id"),)
     id: Optional[int] = Field(default=None, primary_key=True)

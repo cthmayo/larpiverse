@@ -27,7 +27,8 @@ These are on top of the basic version (text posts, login, comments, votes, theme
 - [ ] Stats ideas: per-world breakdowns, a site-wide leaderboard (longest streak, most metres scrolled), badges/achievements ('Scrolled a kilometre', '10-win streak').
 - [x] **-illion rarity game** (Krillion-style: Rockillion, Piratillion, Spacillion, Teacupillion, Dragonillion, Crushillion). 7 themed prompts × 25s, rarer correct answers score more; curated lists + AI judge for unlisted answers + crowd frequency; per-world mascot track; Stats card and coins.
 - [x] **Profile photos repainted per world** (Cloudflare Workers AI FLUX.2 klein + R2; lazy per world, daily budget).
-- [ ] Image uploads in posts (reuse images.py/R2; needs moderation first: report button + safety check).
+- [x] Image uploads in posts, repainted per world (report-to-hide; originals only visible to the author).
+- [ ] Stronger image moderation: an automatic safety check before repainting, and a review queue for reported images.
 - [x] **Shop + badge case:** 4 themed badges per world (game-icons.net art), bought with $LARPIV and shown on profiles. Bonuses: daily login (10), first post of the day (15), Reels at 1 coin per metre (max 30/day).
 - [ ] Shop extras: profile themes/flair, a badge shown next to your name in the feed, limited-edition badges, gifting badges to friends.
 - [ ] -illion extras: more prompts per world, a daily shared round with a leaderboard, players suggesting prompts, showing "X% of players said this".

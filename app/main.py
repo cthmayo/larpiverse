@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import re
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -21,7 +22,7 @@ from sqlalchemy import func  # noqa: E402
 from sqlmodel import Session, select  # noqa: E402
 from starlette.middleware.sessions import SessionMiddleware  # noqa: E402
 
-from . import auth, avatars, badges, chain, coins, content, images, dms, friends, illion, lazy, links, llm, notify, reels, stats, wordgame  # noqa: E402
+from . import auth, avatars, badges, chain, coins, content, images, postimages, dms, friends, illion, lazy, links, llm, notify, reels, stats, wordgame  # noqa: E402
 from .db import (  # noqa: E402
     DB_IS_EPHEMERAL,
     DB_KIND,
@@ -620,8 +621,10 @@ def build_post_views(session: Session, user: User | None, theme: str, posts: lis
     posts = [p for p in posts if p.id not in gone]  # deleted posts never appear in lists
     views = [post_view(p, trs.get(p.id), authors[p.author_id], scores.get(p.id, 0), mine.get(p.id, 0), urls.get(p.id))
              for p in posts]
+    thumbs = postimages.thumb_map(session, [v["id"] for v in views], theme)
     for v in views:
         v["comments"] = comment_counts.get(v["id"], 0)
+        v["image"] = thumbs.get(v["id"])
     return views
 
 
@@ -643,29 +646,48 @@ def index(request: Request, sort: str = "hot", session: Session = Depends(get_se
 def submit_form(request: Request, session: Session = Depends(get_session)):
     if auth.current_user(request, session) is None:
         return redirect("/login")
-    return render(request, "submit.html", session)
+    return render(request, "submit.html", session, images_on=images.configured())
+
+
+POST_PAGE_SECONDS = 12.0  # text heal + image repaint on one post view stay inside the host time limit
+IMAGE_ERRORS = {
+    "img_bad": "That image doesn't look like a JPEG, PNG or WebP picture.",
+    "img_too_big": "That image is too big (max 4 MB).",
+    "img_limit": f"You can post {postimages.PER_USER_PER_DAY} images a day. Post without one, or try tomorrow.",
+    "img_off": "Image posts aren't set up on this server.",
+    "img_failed": "Couldn't store the image just now. Please try again.",
+}
 
 
 @app.post("/submit")
-def submit(
+async def submit(
     request: Request,
     title: str = Form(...),
     body: str = Form(""),
     link: str = Form(""),
+    image: UploadFile | None = File(None),
     session: Session = Depends(get_session),
 ):
     user = auth.current_user(request, session)
     if user is None:
         return redirect("/login")
     title, body, link = title.strip(), body.strip(), link.strip()
+    clean_image = None
+    raw_image = await image.read(images.MAX_UPLOAD + 1) if image is not None and image.filename else b""
     url = links.normalize_url(link) if link else None
     error = None
     if not title or len(title) > MAX_TITLE or len(body) > MAX_BODY:
         error = f"Title required (max {MAX_TITLE} chars); body max {MAX_BODY} chars."
     elif link and not url:
         error = "That link doesn't look like a web address (it must be an http:// or https:// link)."
+    if not error and raw_image:
+        try:  # validate BEFORE creating the post, so a bad image never leaves a half-made post
+            clean_image = postimages.check_upload(session, user.id, raw_image)
+        except postimages.ImageUploadError as e:
+            error = IMAGE_ERRORS[e.code]
     if error:
-        return render(request, "submit.html", session, status_code=400, error=error, title=title, body=body, link=link)
+        return render(request, "submit.html", session, status_code=400, error=error, title=title, body=body, link=link,
+                      images_on=images.configured())
     post = Post(author_id=user.id, original_title=title, original_body=body)
     session.add(post)
     session.commit()
@@ -675,6 +697,11 @@ def submit(
         session.commit()
     # Synchronous on purpose: serverless (Vercel) may freeze after the response is sent.
     run_post_translation(session, post)
+    if clean_image is not None:
+        try:
+            postimages.attach(session, post, clean_image, user.theme)
+        except postimages.ImageUploadError:  # the post is up; only its image couldn't be stored
+            log.warning("post %s saved without its image", post.id)
     paid = coins.award_first_post(session, user.id)
     if paid:
         request.session["coin_toast"] = {"key": "bonus_post", "n": paid}
@@ -689,7 +716,9 @@ def view_post(post_id: int, request: Request, sort: str = "top", session: Sessio
     if post is None:
         raise HTTPException(status_code=404, detail="Post not found")
     # Fill in this viewer's world if the post/comments predate it (cheap no-op when complete).
+    t0 = time.monotonic()
     lazy.heal_post_page(session, post, theme)
+    image_time = POST_PAGE_SECONDS - (time.monotonic() - t0)  # what's left for repainting the image
     tr = session.exec(
         select(PostTranslation).where(PostTranslation.post_id == post.id, PostTranslation.theme == theme)
     ).first()
@@ -698,6 +727,9 @@ def view_post(post_id: int, request: Request, sort: str = "top", session: Sessio
                    score_map(session, "post", [post.id]).get(post.id, 0),
                    my_votes(session, user, "post", [post.id]).get(post.id, 0),
                    plink.url if plink else None)
+    if image_time >= 3:
+        postimages.heal(session, post, theme, timeout=min(7.0, image_time))  # this world's image, if missing
+    pv["image"] = postimages.view(session, post.id, theme)
     pst = content.state(session, "post", post.id)
     pv["edited"] = bool(pst and pst.edited_at)
     pv["deleted"] = bool(pst and pst.deleted_at)
@@ -859,7 +891,36 @@ def delete_post_confirm(post_id: int, request: Request, session: Session = Depen
 def delete_post(post_id: int, request: Request, session: Session = Depends(get_session)):
     user, post = _own(session, request, Post, post_id, "post")
     content.delete(session, post, "post")
+    postimages.remove(session, post.id)
     return redirect(f"/u/{user.username}")
+
+
+@app.post("/p/{post_id}/image/report")
+def report_post_image(post_id: int, request: Request, session: Session = Depends(get_session)):
+    user = require_user(request, session)
+    post = session.get(Post, post_id)
+    if post is None:
+        raise HTTPException(status_code=404)
+    if post.author_id != user.id:
+        postimages.report(session, post_id, user.id)
+    return redirect(f"/p/{post_id}")
+
+
+@app.get("/p/{post_id}/image/original")
+def post_image_original(post_id: int, request: Request, session: Session = Depends(get_session)):
+    """The uploaded original: ONLY for the post's author (everyone else sees world repaints)."""
+    from fastapi.responses import Response
+    user = require_user(request, session)
+    post = session.get(Post, post_id)
+    if post is None or post.author_id != user.id:
+        raise HTTPException(status_code=403)
+    try:
+        data = postimages.original(session, post_id)
+    except images.ImageError:
+        data = None
+    if data is None:
+        raise HTTPException(status_code=404)
+    return Response(data, media_type="image/webp", headers={"Cache-Control": "private, max-age=3600"})
 
 
 @app.get("/c/{comment_id}/delete", response_class=HTMLResponse)

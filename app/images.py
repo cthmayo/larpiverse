@@ -153,10 +153,17 @@ MAX_UPLOAD = 4 * 1024 * 1024
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
 
 
-def clean_upload(raw: bytes) -> bytes:
-    """Validate an uploaded photo and return a SIZE x SIZE WebP with NO metadata (EXIF/GPS dropped:
-    only pixels are copied into a fresh image). Raises ImageError on anything that isn't a real
-    JPEG/PNG/WebP photo."""
+def _fit_box(w: int, h: int, side: int = SIZE) -> tuple[int, int]:
+    """Keep the aspect ratio, longest side = `side`, both sides multiples of 16 (model-friendly)."""
+    scale = side / max(w, h)
+    return max(64, round(w * scale / 16) * 16), max(64, round(h * scale / 16) * 16)
+
+
+def clean_upload(raw: bytes, square: bool = True) -> bytes:
+    """Validate an uploaded image and return a WebP with NO metadata (EXIF/GPS dropped: only pixels
+    are copied into a fresh image): SIZE x SIZE if `square` (profile photos), else the original
+    aspect ratio with the longest side SIZE (post images). Raises ImageError on anything that isn't
+    a real JPEG/PNG/WebP image."""
     from PIL import Image, ImageOps, UnidentifiedImageError
 
     if not raw or len(raw) > MAX_UPLOAD:
@@ -168,7 +175,8 @@ def clean_upload(raw: bytes) -> bytes:
             if im.width * im.height > 40_000_000:  # decompression-bomb guard
                 raise ImageError("too_big")
             im = ImageOps.exif_transpose(im)  # honour the phone's rotation before dropping EXIF
-            im = ImageOps.fit(im.convert("RGB"), (SIZE, SIZE), Image.LANCZOS)
+            box = (SIZE, SIZE) if square else _fit_box(im.width, im.height)
+            im = ImageOps.fit(im.convert("RGB"), box, Image.LANCZOS)
             clean = Image.new("RGB", im.size)
             clean.paste(im)
     except (UnidentifiedImageError, OSError, ValueError) as e:
@@ -182,10 +190,16 @@ def to_webp(im, quality: int = 82) -> bytes:
     return out.getvalue()
 
 
-def _normalise(img_bytes: bytes) -> bytes:
+def _normalise(img_bytes: bytes, size: tuple[int, int]) -> bytes:
     from PIL import Image, ImageOps
     with Image.open(io.BytesIO(img_bytes)) as im:
-        return to_webp(ImageOps.fit(im.convert("RGB"), (SIZE, SIZE), Image.LANCZOS))
+        return to_webp(ImageOps.fit(im.convert("RGB"), size, Image.LANCZOS))
+
+
+def dimensions(webp: bytes) -> tuple[int, int]:
+    from PIL import Image
+    with Image.open(io.BytesIO(webp)) as im:
+        return im.size
 
 
 # ---------------------------------------------------------------- Workers AI restyle
@@ -195,24 +209,26 @@ def _ai_url(model: str) -> str:
 
 
 def restyle(original_webp: bytes, prompt: str, timeout: float = 20.0) -> bytes:
-    """Return a SIZE x SIZE WebP of the person in `original_webp` restyled per `prompt`."""
+    """Return a WebP of `original_webp` restyled per `prompt`, at the original's size (<= SIZE)."""
     from PIL import Image
     headers = {"Authorization": f"Bearer {os.environ['CF_AI_TOKEN']}"}
     png = io.BytesIO()
-    Image.open(io.BytesIO(original_webp)).convert("RGB").save(png, "PNG")
+    with Image.open(io.BytesIO(original_webp)) as src:
+        size = src.size
+        src.convert("RGB").save(png, "PNG")
     png = png.getvalue()
     deadline = time.monotonic() + timeout
     errors = []
     try:  # 1) FLUX.2 klein with the photo as a reference image
         r = httpx.post(_ai_url(KLEIN), headers=headers, timeout=max(3.0, deadline - time.monotonic()),
-                       data={"prompt": prompt, "width": str(SIZE), "height": str(SIZE)},
+                       data={"prompt": prompt, "width": str(size[0]), "height": str(size[1])},
                        files={"input_image_0": ("photo.png", png, "image/png")})
         if r.status_code == 200 and r.headers.get("content-type", "").startswith("application/json"):
             b64 = (r.json().get("result") or {}).get("image")
             if b64:
-                return _normalise(base64.b64decode(b64))
+                return _normalise(base64.b64decode(b64), size)
         elif r.status_code == 200 and r.headers.get("content-type", "").startswith("image/"):
-            return _normalise(r.content)
+            return _normalise(r.content, size)
         errors.append(f"klein {r.status_code}: {r.text[:200]}")
     except httpx.HTTPError as e:
         errors.append(f"klein: {e}")
@@ -222,7 +238,7 @@ def restyle(original_webp: bytes, prompt: str, timeout: float = 20.0) -> bytes:
                            json={"prompt": prompt, "image_b64": base64.b64encode(png).decode(),
                                  "strength": 0.55, "num_steps": 20})
             if r.status_code == 200 and r.headers.get("content-type", "").startswith("image/"):
-                return _normalise(r.content)
+                return _normalise(r.content, size)
             errors.append(f"sd {r.status_code}: {r.text[:200]}")
         except httpx.HTTPError as e:
             errors.append(f"sd: {e}")
