@@ -53,7 +53,8 @@
         {% for t in treasury.recent %}
           <li><span class="tx-amt {{ 'pos' if t.amount > 0 else 'neg' }}">{{ '+' if t.amount > 0 }}{{ t.amount }}</span>
               <span>{{ ui('reason_' ~ t.reason) if t.reason in ('word_win', 'bridge_out', 'illion', 'badge', 'daily', 'post', 'reels') else t.reason }}</span>
-              {% if t.detail %}<a href="https://sepolia.basescan.org/tx/{{ t.detail }}" target="_blank" rel="noopener noreferrer">↗</a>{% endif %}
+              {% if t.reason == 'bridge_out' and t.detail %}<a href="https://sepolia.basescan.org/tx/{{ t.detail }}" target="_blank" rel="noopener noreferrer" title="View on the testnet explorer">↗</a>
+              {%- elif t.reason == 'badge' and t.detail in all_badges %}<span class="tx-badge">: {{ all_badges[t.detail].name }}</span>{% endif %}
               <time class="meta">{{ t.created_at.strftime("%d %b %H:%M") }}</time></li>
         {% endfor %}
       </ul>

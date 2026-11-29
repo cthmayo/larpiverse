@@ -56,7 +56,9 @@ def test_buy_badge_debits_once_and_shows_in_case():
     prof = viewer.get("/u/shopper").text
     assert "Parrot Pal" in prof and "badges/pirate_parrot.svg" in prof
     assert 'data-en="Parrot Pal · 🏴‍☠️ Pirate"' in prof                          # hover / long-press name
-    assert "Bought a trinket" in c.get("/u/shopper/stats").text
+    stats_page = c.get("/u/shopper/stats").text
+    assert "Bought a trinket" in stats_page and ": Parrot Pal" in stats_page
+    assert "basescan.org/tx/pirate_parrot" not in stats_page                     # no dead explorer link
     with Session(engine) as s:
         assert len(s.exec(select(BadgeOwned).where(BadgeOwned.user_id == _uid("shopper"))).all()) == 1
 

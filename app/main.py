@@ -466,7 +466,7 @@ def view_profile_stats(username: str, request: Request, session: Session = Depen
                             "token_on": chain.configured(), "bridge_min": coins.BRIDGE_MIN,
                             "tx": request.query_params.get("tx"), "bridge_msg": request.query_params.get("bridge")},
                   reel=reel, distance=stats.format_distance(reel["metres"]),
-                  words=stats.word_stats(session, owner.id), ill=stats.illion_stats(session, owner.id))
+                  words=stats.word_stats(session, owner.id), ill=stats.illion_stats(session, owner.id), all_badges=badges.BADGES)
 
 
 @app.post("/settings/wallet")
