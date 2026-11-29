@@ -204,3 +204,24 @@ def test_stats_world_filter():
     games_all = allw.split('id="games"')[1]
     assert "____le" in games_all and "____illion" in games_all and "Piratle" not in games_all
     assert c.get("/u/statfilter/stats?world=nonsense").status_code == 200      # unknown -> all worlds
+
+
+
+def test_treasury_labels_keep_the_world_they_were_earned_in():
+    from app.db import CoinTx, IllionRound, User, WordGame
+    c = make_client("tithe_tester", "pirate")
+    with Session(engine) as s:
+        uid = s.exec(select(User.id).where(User.username == "tithe_tester")).one()
+        g = WordGame(user_id=uid, theme="fantasy", answer="dragon", guesses="dragon", status="won")
+        r = IllionRound(user_id=uid, theme="fantasy", prompts="f_creature", status="done", score=300)
+        s.add(g); s.add(r); s.commit(); s.refresh(g); s.refresh(r)
+        s.add(CoinTx(user_id=uid, amount=35, reason="word_win", ref=f"word:{g.id}"))
+        s.add(CoinTx(user_id=uid, amount=15, reason="illion", ref=f"illion:{r.id}"))
+        s.add(CoinTx(user_id=uid, amount=-50, reason="badge", ref=f"badge:{uid}:romcom_letter", detail="romcom_letter"))
+        s.add(CoinTx(user_id=uid, amount=10, reason="daily", ref=f"daily:{uid}:test"))
+        s.commit()
+    page = c.get("/u/tithe_tester/stats").text                               # viewer is in the PIRATE world
+    assert "Dragonillion flight" in page and "Dragonle: Solved a rune riddle" in page
+    assert "Treated yourself: Love Letter" in page                            # badge: its own world (rom-com)
+    assert "Daily plunder" in page                                            # bonus: viewer's world
+    assert "Piratillion dive" not in page

@@ -140,5 +140,41 @@ def award_reels(session: Session, user_id: int, px: int) -> int:
     return max(0, pay)
 
 
+def tx_labels(session: Session, txs: list[CoinTx], viewer_theme: str) -> dict[int, dict]:
+    """Treasury line labels, each in the world where it was EARNED or SPENT, so the list shows which
+    game paid what: 'Dragonillion flight', 'Piratle: Cracked a chest', 'Bought a sigil: Enchanted Sword'.
+    Bonuses (daily, first post, reels) and wallet sends aren't tied to a world: viewer's world.
+    Returns {tx.id: {"text", "en", "world"}}."""
+    from . import badges
+    from .ui_strings import UI_EN, ui_text
+
+    word_ids = [int(t.ref.split(":")[1]) for t in txs if t.reason == "word_win" and t.ref.split(":")[1].isdigit()]
+    ill_ids = [int(t.ref.split(":")[1]) for t in txs if t.reason == "illion" and t.ref.split(":")[1].isdigit()]
+    word_theme = dict(session.exec(select(WordGame.id, WordGame.theme).where(WordGame.id.in_(word_ids))).all()) if word_ids else {}
+    ill_theme = dict(session.exec(select(IllionRound.id, IllionRound.theme).where(IllionRound.id.in_(ill_ids))).all()) if ill_ids else {}
+    out = {}
+    for t in txs:
+        key = "reason_" + t.reason
+        if key not in UI_EN:
+            out[t.id] = {"text": t.reason, "en": t.reason, "world": None}
+            continue
+        world, ref_id = None, t.ref.split(":")[1] if ":" in t.ref else ""
+        if t.reason == "word_win" and ref_id.isdigit():
+            world = word_theme.get(int(ref_id))
+        elif t.reason == "illion" and ref_id.isdigit():
+            world = ill_theme.get(int(ref_id))
+        elif t.reason == "badge" and t.detail in badges.BADGES:
+            world = badges.BADGES[t.detail]["theme"]
+        theme = world or viewer_theme
+        text, en = ui_text(theme, key), UI_EN[key]
+        if t.reason == "word_win":  # word-win labels don't name the game, so prefix it (Piratle: …)
+            text, en = f"{ui_text(theme, 'act_words')}: {text}", f"{ui_text(theme, 'act_words')}: {en}"
+        if t.reason == "badge" and t.detail in badges.BADGES:
+            name = badges.BADGES[t.detail]["name"]
+            text, en = f"{text}: {name}", f"{en}: {name}"
+        out[t.id] = {"text": text, "en": en, "world": world}
+    return out
+
+
 def recent(session: Session, user_id: int, n: int = 8) -> list[CoinTx]:
     return session.exec(select(CoinTx).where(CoinTx.user_id == user_id).order_by(CoinTx.id.desc()).limit(n)).all()
