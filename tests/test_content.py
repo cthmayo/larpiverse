@@ -143,7 +143,7 @@ def test_account_search_top_k_ordering_and_buttons():
     r = me.get("/users/search?q=QZANNA&next=/", headers=FETCH).json()
     html = r["html"]
     assert r["count"] == 8                                                      # top k
-    names = [chunk.split("</span>")[0] for chunk in html.split('class="friend-name">')[1:]]
+    names = [chunk.split('"')[0] for chunk in html.split('class="friend-name" title="')[1:]]
     assert names[0] == "qzanna" and names[1] == "qzannabel"                    # exact, then prefix (shortest first)
     assert "+ Add friend" in html
     assert me.get("/users/search?q=finder", headers=FETCH).json()["count"] == 0  # never yourself
