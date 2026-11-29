@@ -26,7 +26,7 @@
       <p class="meta form-hint">Your photo is sent to Cloudflare's AI to make these portraits. Location and camera details are removed first, and the original is never shown to anyone.</p>
     </div>
   </div>
-  {% if photo_msg %}<p class="{{ 'bridge-ok' if photo_msg in ('ok', 'pending', 'removed') else 'error' }}" role="status">{{ photo_messages.get(photo_msg, '') }}</p>{% endif %}
+  {% if photo_msg %}<p class="{{ 'bridge-ok' if photo_msg in ('ok', 'pending', 'paused', 'removed') else 'error' }}" role="status">{{ photo_messages.get(photo_msg, '') }}</p>{% endif %}
   <form method="post" action="/settings/photo" enctype="multipart/form-data" class="stack" data-photo-form>
     <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required>
     <button class="btn" data-busy="Painting your portrait…">{{ 'Replace photo' if has_photo else 'Upload photo' }}</button>

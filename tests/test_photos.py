@@ -227,3 +227,18 @@ def test_deleting_a_post_removes_its_images(cloud):
 def test_image_field_hidden_when_not_configured():
     c = make_client("img_noconf", "pirate")
     assert 'name="image"' not in c.get("/submit").text
+
+
+def test_placeholders_say_when_the_daily_allowance_is_used_up(cloud, monkeypatch):
+    c = make_client("paused_pat", "pirate")
+    monkeypatch.setattr(images, "budget_left", lambda s: False)
+    r = _upload(c, _photo())
+    assert "photo=paused" in r.headers["location"]
+    assert "allowance is used up" in c.get("/settings?photo=paused").text
+    page = make_client("paused_viewer", "scifi").get("/u/paused_pat").text
+    assert "allowance is used up" in page and "Painting this world" not in page
+    pid = _pid(_post_with_image(c))
+    assert "allowance is used up" in c.get(f"/p/{pid}").text
+    monkeypatch.setattr(images, "budget_left", lambda s: True)
+    monkeypatch.setattr(images, "restyle", lambda *a, **k: (_ for _ in ()).throw(images.ImageError("busy")))
+    assert "Painting this world" in make_client("paused_v2", "romcom").get("/u/paused_pat").text

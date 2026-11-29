@@ -128,6 +128,7 @@ tests/           pytest; stub LLM (no key) + monkeypatched failures
 - **Limits:** `images.daily_budget()` = **45** restyles a day site-wide (`ApiUsage` `cfimg:{date}`). This was **measured 2026-11-29**: a 512px klein portrait costs ~200 neurons, so the free 10k/day covers ~49. Override it with the `CF_IMAGE_DAILY_BUDGET` env var and 3 uploads per user per day (`photo:{uid}:{date}`). Replacing a photo bumps the version and deletes the old objects; Remove deletes everything.
 - **R2 without boto3:** `images._sign` does AWS SigV4 (region `auto`) with stdlib hmac, and httpx sends PUT/GET/DELETE.
 - **Display:** templates call the Jinja global `avatar_url(user)`. `avatars.bind(session, theme)` runs in `render()` and loads one `{uid: url}` map per page lazily. It's used in `user_link` (bylines), `user_chip`, the profile header (with a "Painting this world's portrait…" placeholder) and Settings.
+- **Allowance used up:** `render()` sets `paint_paused` (configured and `budget_left` false). Profile and post placeholders then say "Today's painting allowance is used up. Back after midnight UTC" instead of "Painting…", and an upload returns `photo=paused`.
 - Env: `CF_ACCOUNT_ID`, `CF_AI_TOKEN`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_PUBLIC`, `R2_BUCKET_PRIVATE`, `R2_PUBLIC_URL`. Without them the section hides itself and `/healthz` reports `images_configured: false`. Tests (`tests/test_photos.py`) mock `images.put/get/delete/restyle`, so never hit Cloudflare in tests.
 
 ## Post images (`app/postimages.py`)
@@ -142,7 +143,7 @@ tests/           pytest; stub LLM (no key) + monkeypatched failures
 - **Account search:** a box between Friends and Suggested Friends. `friends.search_users` returns the top **8** (`SEARCH_K`) case-insensitive username matches: exact first, then prefix matches, then contains, shorter names first, never yourself, `%`/`_` escaped. app.js fetches `GET /users/search?q=&next=` (200ms debounce; returns `{html}` rendered from `_user_results.html` with the right friend button per result). Without JS the form falls back to `/friends?q=`.
 - Suggestions: people you've DMed (most recent first), then people in your world, excluding friends/pending/you. Each shows their world.
 - "Friends" / "Suggested Friends" and the friend buttons are plain English in every world (user request).
-- **Layout:** at ≥1100px `.layout` is a symmetric 3-column grid (280px | feed | 280px), so the feed is exactly centred. The right column is `.friends-panel`, rendered from `render()`'s `friends_panel` data. Below 1100px the panel is hidden, and Friends is a chip in the Activities row (after Messages) and in the ☰ menu, with a badge for pending requests.
+- **Layout:** at ≥1100px `.layout` is a symmetric 3-column grid (300px | feed | 300px), so the feed is exactly centred. The right column is `.friends-panel`, rendered from `render()`'s `friends_panel` data. Below 1100px the panel is hidden, and Friends is a chip in the Activities row (after Messages) and in the ☰ menu, with a badge for pending requests.
 
 ## Pokes (`app/pokes.py`, `/pokes`)
 - Facebook-style pokes, **friends only**. There's one `Poke` row per pair (`user_a_id < user_b_id`) holding `last_poker_id` and `count`, the running total both ways. You can poke if nobody has poked yet or the OTHER person poked last; then it's their turn (`msg=wait` otherwise).
@@ -179,6 +180,7 @@ pytest -q                       # LIVE_LLM_KEY=<key> pytest -s -k live  to try t
 ## Conventions
 - **Every third-party import must be in `requirements.txt`.** Vercel installs only that file. The local .venv also has dev tools (pytest, httpx, playwright, pillow), so a missing requirement works locally but crashes production on import (every page 500s `FUNCTION_INVOCATION_FAILED`). This happened once with `httpx` in app/reels.py. `test_every_third_party_import_is_in_requirements` guards it. When adding an import, add the package and its entry in that test's map.
 - At ≥1000px the top bar never wraps: the search box shrinks first (min-width 0), then a long username truncates. Below that it wraps (tablets/phones). Re-check 1100/1280px after adding anything to the top bar: an un-shrinkable item there once pushed the icons onto a second row.
+- Friend rows (`.fp-list li` with a ✉, `.friend-grid`) never wrap: a long name truncates with an ellipsis (`title` shows it in full). Check with 20+ character usernames after changing the panels.
 - Desktop layout is a CSS grid (`.layout`). Grid items with `margin: auto` shrink-to-fit, which is why `.layout > .container` has `width: 100%`. Check desktop screenshots with *long* content after layout changes.
 - After every deploy, check `/healthz` returns 200 (it also reports `startup_error` if database setup fails).
 - Keep the basic loop working at all times (sign up, post, see it rewritten, comment, vote). It's a hackathon, so demo-ability wins.

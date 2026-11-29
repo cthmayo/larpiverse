@@ -59,7 +59,7 @@
           <figure class="post-image"><img src="{{ post.image.url }}" alt="Image for this post, repainted for {{ themes[theme].name }}"
                width="{{ post.image.w }}" height="{{ post.image.h }}" loading="lazy"></figure>
         {% else %}
-          <div class="post-image img-pending" style="aspect-ratio: {{ post.image.w }} / {{ post.image.h }}">🎨<span>Painting this world's version…</span></div>
+          <div class="post-image img-pending" style="aspect-ratio: {{ post.image.w }} / {{ post.image.h }}">🎨<span>{% if paint_paused %}Today's painting allowance is used up. Back after midnight UTC{% else %}Painting this world's version…{% endif %}</span></div>
         {% endif %}
         <p class="img-actions meta">
           {% if user and user.id == post.author.id %}<a href="/p/{{ post.id }}/image/original" target="_blank" rel="noopener">Show my original image</a>

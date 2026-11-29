@@ -108,6 +108,8 @@ def render(request: Request, name: str, session: Session, status_code: int = 200
         coin_balance=coins.balance(session, user.id) if user else None,
         friends_panel=friends_panel(session, user) if user else None,
         pokes_pending=pokes.pending_count(session, user.id) if user else 0,
+        # every world's daily picture allowance is spent: placeholders say so instead of "Painting…"
+        paint_paused=images.configured() and not images.budget_left(session),
         # The theme picker previews every world in its own fonts, so those pages load all of them.
         fonts_url=fonts_url(THEMES if ctx.get("all_fonts") else [theme]),
         asset_v=ASSET_VERSION,
@@ -365,6 +367,7 @@ def settings_form(request: Request, session: Session = Depends(get_session)):
 PHOTO_MESSAGES = {
     "ok": "Photo saved! Your portrait for this world is ready. The other worlds are painted the first time someone views your profile there.",
     "pending": "Photo saved! The artists are busy right now, so your portraits will appear over the next few profile views.",
+    "paused": "Photo saved! Today's painting allowance is used up, so your portraits will be painted after midnight UTC 🎨",
     "removed": "Photo removed from every world.",
     "photo_bad": "That doesn't look like a JPEG, PNG or WebP photo.",
     "photo_too_big": "That photo is too big (max 4 MB).",
@@ -384,7 +387,9 @@ async def upload_photo(request: Request, photo: UploadFile = File(...), session:
         ready = avatars.upload(session, user, raw)
     except avatars.PhotoError as e:
         return redirect(f"/settings?photo={e.code}#photo")
-    return redirect(f"/settings?photo={'ok' if ready else 'pending'}#photo")
+    if ready:
+        return redirect("/settings?photo=ok#photo")
+    return redirect(f"/settings?photo={'pending' if images.budget_left(session) else 'paused'}#photo")
 
 
 @app.post("/settings/photo/remove")
